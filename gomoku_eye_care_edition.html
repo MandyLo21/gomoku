@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <!-- 禁止使用者雙擊縮放，確保手機與平板點擊棋盤時流暢不誤觸 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>五子棋 · 專業護眼對弈室</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 提升繁體中文閱讀質感 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 定義三種護眼色彩系統 CSS 變數 */
+        :root {
+            /* 主題 1：溫潤豆沙綠 (預設護眼) */
+            --bg-app: #E6EFE8;
+            --bg-card: #F3F8F4;
+            --bg-card-sub: #E1ECE3;
+            --text-main: #243329;
+            --text-muted: #556B5D;
+            --border-color: #C7D9CC;
+            --accent-primary: #3B7A57;
+            --accent-hover: #2E6145;
+            --accent-text: #FFFFFF;
+            --board-bg: #DCE8DE;
+            --board-border: #8BA893;
+            --board-line: #4B6352;
+            --board-coord: #5C7563;
+            --highlight-win: #D9534F;
+            --shadow-card: 0 10px 25px -5px rgba(36, 51, 41, 0.08), 0 8px 10px -6px rgba(36, 51, 41, 0.04);
+        }
+
+        [data-theme="wood"] {
+            /* 主題 2：暖紙木紋 (溫和低反光) */
+            --bg-app: #EFE9DF;
+            --bg-card: #FAF6F0;
+            --bg-card-sub: #EDE5D8;
+            --text-main: #3A2E25;
+            --text-muted: #705D4F;
+            --border-color: #DCD0C0;
+            --accent-primary: #9C6644;
+            --accent-hover: #7F5235;
+            --accent-text: #FFFFFF;
+            --board-bg: #DFC39D;
+            --board-border: #A68256;
+            --board-line: #5C4328;
+            --board-coord: #6E5336;
+            --highlight-win: #C94A4A;
+            --shadow-card: 0 10px 25px -5px rgba(58, 46, 37, 0.08), 0 8px 10px -6px rgba(58, 46, 37, 0.04);
+        }
+
+        [data-theme="dark"] {
+            /* 主題 3：低藍光深邃暗夜 (夜間護眼) */
+            --bg-app: #181B1E;
+            --bg-card: #22262B;
+            --bg-card-sub: #2B3036;
+            --text-main: #E2E6EA;
+            --text-muted: #9AA3AD;
+            --border-color: #363C44;
+            --accent-primary: #5B9A78;
+            --accent-hover: #4A8264;
+            --accent-text: #FFFFFF;
+            --board-bg: #293036;
+            --board-border: #454E57;
+            --board-line: #7B8691;
+            --board-coord: #88929B;
+            --highlight-win: #E56B6F;
+            --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        /* 卡片與控制項樣式 */
+        .eye-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-card);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .eye-subcard {
+            background-color: var(--bg-card-sub);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .eye-btn {
+            background-color: var(--bg-card-sub);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            transition: all 0.18s ease;
+        }
+
+        .eye-btn:hover:not(:disabled) {
+            filter: brightness(0.95);
+            transform: translateY(-1px);
+        }
+
+        .eye-btn:active:not(:disabled) {
+            transform: translateY(0px) scale(0.98);
+        }
+
+        .eye-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .eye-btn-primary {
+            background-color: var(--accent-primary);
+            color: var(--accent-text);
+            border: 1px solid transparent;
+        }
+
+        .eye-btn-primary:hover:not(:disabled) {
+            background-color: var(--accent-hover);
+            filter: none;
+        }
+
+        /* 棋盤外框與畫布自適應 */
+        .board-wrapper {
+            background-color: var(--board-bg);
+            border: 3px solid var(--board-border);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12), inset 0 0 15px rgba(0, 0, 0, 0.04);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: min(88vw, 620px);
+            position: relative;
+        }
+
+        @media (min-width: 1024px) {
+            .board-wrapper {
+                max-width: min(82vh, 660px);
+            }
+        }
+
+        canvas#gomokuCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: pointer;
+            touch-action: none; /* 交由 JS 精準處理觸控座標 */
+        }
+
+        /* 棋子圖示微縮 */
+        .stone-icon-black {
+            background: radial-gradient(circle at 32% 30%, #5c636a 0%, #23272b 45%, #0d0f12 100%);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+        }
+
+        .stone-icon-white {
+            background: radial-gradient(circle at 32% 30%, #ffffff 0%, #f1f3f5 55%, #ced4da 100%);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+
+        /* 呼吸燈動畫（輪到某方思考時） */
+        @keyframes pulseRing {
+            0% { box-shadow: 0 0 0 0 rgba(59, 122, 87, 0.45); }
+            70% { box-shadow: 0 0 0 8px rgba(59, 122, 87, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 122, 87, 0); }
+        }
+        .active-turn-ring {
+            animation: pulseRing 2s infinite;
+            border-color: var(--accent-primary) !important;
+        }
+
+        /* 彈窗動畫 */
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-animate {
+            animation: modalFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-600 selection:text-white">
+
+    <!-- 頂部導覽列：標題與護眼主題切換 -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-3 pb-2 sm:pt-5 sm:pb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center eye-btn-primary shadow-sm">
+                <!-- 五子棋極簡 SVG Logo -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="8" cy="8" r="3.5" fill="currentColor"/>
+                    <circle cx="16" cy="16" r="3.5" fill="none"/>
+                    <circle cx="16" cy="8" r="3.5" fill="currentColor"/>
+                    <circle cx="8" cy="16" r="3.5" fill="currentColor"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">五子棋 · 護眼對弈室</h1>
+                <p class="text-xs opacity-75 hidden sm:block" style="color: var(--text-muted);">15×15 標準規則 · 智慧 AI · 舒適低藍光視覺</p>
+            </div>
+        </div>
+
+        <!-- 護眼主題與音效快捷列 -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- 主題切換器 -->
+            <div class="eye-card rounded-xl p-1 flex items-center gap-1" role="group" aria-label="護眼主題切換">
+                <button onclick="setTheme('green')" id="theme-green" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all" title="豆沙綠護眼主題">
+                    <span class="w-3 h-3 rounded-full bg-[#4F8A65] border border-black/10"></span>
+                    <span class="hidden sm:inline">豆沙綠</span>
+                </button>
+                <button onclick="setTheme('wood')" id="theme-wood" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all" title="暖紙木紋主題">
+                    <span class="w-3 h-3 rounded-full bg-[#C89F6D] border border-black/10"></span>
+                    <span class="hidden sm:inline">暖木紋</span>
+                </button>
+                <button onclick="setTheme('dark')" id="theme-dark" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all" title="低藍光深邃暗夜">
+                    <span class="w-3 h-3 rounded-full bg-[#2B3036] border border-white/20"></span>
+                    <span class="hidden sm:inline">暗夜</span>
+                </button>
+            </div>
+
+            <!-- 音效開關按鈕 -->
+            <button onclick="toggleSound()" id="btnSound" class="eye-card p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 hover:opacity-85 transition" title="切換落子音效">
+                <svg id="iconSoundOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <svg id="iconSoundOff" class="w-4 h-4 hidden opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                </svg>
+                <span class="hidden md:inline" id="soundLabel">音效開</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 主遊戲區：桌機左右分欄，手機/平板上下自適應排列 -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 pb-6 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-7">
+        
+        <!-- 左側/上方：棋盤區域 -->
+        <div class="w-full lg:w-auto flex flex-col items-center justify-center">
+            <!-- 手機版精簡狀態提示列 -->
+            <div class="w-full max-w-[min(88vw,620px)] lg:hidden mb-2 flex items-center justify-between px-3 py-2 rounded-xl eye-card text-xs sm:text-sm">
+                <div class="flex items-center gap-2 font-medium" id="mobileTurnIndicator">
+                    <span class="w-3.5 h-3.5 rounded-full stone-icon-black inline-block"></span>
+                    <span>黑子回合 (先手)</span>
+                </div>
+                <div class="flex items-center gap-3" style="color: var(--text-muted);">
+                    <span>第 <strong id="mobileMoveCount" style="color: var(--text-main);">0</strong> 手</span>
+                    <span id="mobileTimer" class="font-mono">00:00</span>
+                </div>
+            </div>
+
+            <!-- 棋盤畫布容器 -->
+            <div class="board-wrapper rounded-2xl p-1.5 sm:p-2.5 flex items-center justify-center">
+                <canvas id="gomokuCanvas"></canvas>
+                
+                <!-- 觸控兩段式落子浮動確認條（僅在觸控預覽模式下顯示） -->
+                <div id="touchConfirmBar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 eye-card px-3.5 py-2 rounded-full shadow-lg flex items-center gap-3 z-10 border-2" style="border-color: var(--accent-primary);">
+                    <span class="text-xs font-medium whitespace-nowrap" id="previewCoordText">位置: H8</span>
+                    <button onclick="confirmPreviewMove()" class="eye-btn-primary px-3 py-1 rounded-full text-xs font-bold shadow-sm">
+                        確認落子
+                    </button>
+                    <button onclick="cancelPreviewMove()" class="text-xs opacity-70 hover:opacity-100 px-1">
+                        取消
+                    </button>
+                </div>
+            </div>
+
+            <!-- 棋盤下方快捷操作列（手機與桌機皆可單手輕鬆點擊） -->
+            <div class="w-full max-w-[min(88vw,620px)] lg:max-w-[min(82vh,660px)] mt-3 grid grid-cols-4 gap-2 sm:gap-3">
+                <button onclick="undoMove()" id="btnUndo" class="eye-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                    </svg>
+                    <span>悔棋</span>
+                </button>
+                
+                <button onclick="showHint()" id="btnHint" class="eye-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                    <span>提示</span>
+                </button>
+
+                <button onclick="openRulesModal()" class="eye-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>說明</span>
+                </button>
+
+                <button onclick="resetGame()" class="eye-btn-primary py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span>新局</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 右側/下方：控制面板與對戰資訊 -->
+        <aside class="w-full max-w-[min(88vw,620px)] lg:w-88 xl:w-96 flex flex-col gap-3.5">
+            
+            <!-- 對戰雙方狀態卡片 -->
+            <div class="eye-card rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">對局狀態</span>
+                    <span class="text-xs px-2.5 py-0.5 rounded-full eye-subcard font-medium">總步數：<strong id="desktopMoveCount">0</strong></span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <!-- 黑方資訊 -->
+                    <div id="cardBlack" class="eye-subcard rounded-xl p-3 border-2 transition-all active-turn-ring">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="w-4 h-4 rounded-full stone-icon-black shrink-0"></span>
+                            <span class="font-bold text-sm truncate" id="labelBlackPlayer">玩家 (黑子)</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
+                            <span>先手</span>
+                            <span id="timerBlack" class="font-mono font-medium text-sm" style="color: var(--text-main);">00:00</span>
+                        </div>
+                    </div>
+
+                    <!-- 白方資訊 -->
+                    <div id="cardWhite" class="eye-subcard rounded-xl p-3 border-2 transition-all">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="w-4 h-4 rounded-full stone-icon-white shrink-0"></span>
+                            <span class="font-bold text-sm truncate" id="labelWhitePlayer">電腦 AI (白子)</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
+                            <span>後手</span>
+                            <span id="timerWhite" class="font-mono font-medium text-sm" style="color: var(--text-main);">00:00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 系統訊息提示條 -->
+                <div id="statusBanner" class="mt-3 py-2 px-3 rounded-xl eye-subcard text-center text-xs sm:text-sm font-medium">
+                    輪到黑方落子，請點擊棋盤交叉點
+                </div>
+            </div>
+
+            <!-- 對戰模式與難度設定卡片 -->
+            <div class="eye-card rounded-2xl p-4 flex flex-col gap-3.5">
+                <h2 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">對弈設定</h2>
+
+                <!-- 1. 對戰模式 -->
+                <div>
+                    <label class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">對戰模式</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setGameMode('pve')" id="mode-pve" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-medium border transition-all eye-btn-primary">
+                            人機對戰 (PvE)
+                        </button>
+                        <button onclick="setGameMode('pvp')" id="mode-pvp" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-medium border transition-all eye-btn">
+                            雙人同機 (PvP)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. AI 難度與先後手（僅在 PvE 顯示） -->
+                <div id="pveSettingsGroup" class="flex flex-col gap-3.5 transition-all">
+                    <div>
+                        <label class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">AI 棋力難度</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="setDifficulty('easy')" id="diff-easy" class="py-2 px-2 rounded-xl text-xs font-medium border transition-all eye-btn">
+                                入門
+                            </button>
+                            <button onclick="setDifficulty('medium')" id="diff-medium" class="py-2 px-2 rounded-xl text-xs font-medium border transition-all eye-btn-primary">
+                                進階
+                            </button>
+                            <button onclick="setDifficulty('hard')" id="diff-hard" class="py-2 px-2 rounded-xl text-xs font-medium border transition-all eye-btn">
+                                大師
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">執子選擇（換邊將重開新局）</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="setPlayerColor(1)" id="color-black" class="py-2 px-3 rounded-xl text-xs font-medium border flex items-center justify-center gap-1.5 transition-all eye-btn-primary">
+                                <span class="w-3 h-3 rounded-full stone-icon-black"></span>
+                                <span>執黑 (先手)</span>
+                            </button>
+                            <button onclick="setPlayerColor(2)" id="color-white" class="py-2 px-3 rounded-xl text-xs font-medium border flex items-center justify-center gap-1.5 transition-all eye-btn">
+                                <span class="w-3 h-3 rounded-full stone-icon-white"></span>
+                                <span>執白 (後手)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 觸控防誤觸設定（對手機與平板極為實用） -->
+                <div class="pt-2 border-t" style="border-color: var(--border-color);">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-bold">兩段式確認落子</div>
+                            <div class="text-[11px]" style="color: var(--text-muted);">點擊先顯示準星，再次點擊才落子（防手滑）</div>
+                        </div>
+                        <button onclick="toggleConfirmMode()" id="btnConfirmToggle" role="switch" aria-checked="false" class="w-11 h-6 rounded-full transition-colors relative p-0.5 eye-subcard border">
+                            <span id="confirmToggleKnob" class="block w-4.5 h-4.5 w-[18px] h-[18px] rounded-full bg-gray-400 transition-transform transform translate-x-0"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 戰績統計小卡 -->
+            <div class="eye-card rounded-2xl p-4 flex items-center justify-between text-xs">
+                <span style="color: var(--text-muted);">本機累計戰績</span>
+                <div class="flex items-center gap-3 font-medium">
+                    <span>黑勝 <strong id="statBlackWins" class="text-sm">0</strong></span>
+                    <span class="opacity-30">|</span>
+                    <span>白勝 <strong id="statWhiteWins" class="text-sm">0</strong></span>
+                    <span class="opacity-30">|</span>
+                    <span>平局 <strong id="statDraws" class="text-sm">0</strong></span>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- 勝利結算彈窗 (取代 alert) -->
+    <div id="resultModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="eye-card modal-animate max-w-sm w-full rounded-3xl p-6 text-center shadow-2xl">
+            <div id="resultIcon" class="w-16 h-16 mx-auto mb-3 rounded-2xl eye-btn-primary flex items-center justify-center text-3xl shadow-md">
+                🏆
+            </div>
+            <h3 id="resultTitle" class="text-xl font-bold mb-1">黑方獲勝！</h3>
+            <p id="resultSubtitle" class="text-sm mb-5" style="color: var(--text-muted);">五子連珠，精彩絕倫的對局！</p>
+            
+            <div class="eye-subcard rounded-2xl p-3 mb-5 grid grid-cols-2 gap-2 text-xs">
+                <div>
+                    <div style="color: var(--text-muted);">總手數</div>
+                    <div id="modalMoveCount" class="font-bold text-base mt-0.5">24 手</div>
+                </div>
+                <div>
+                    <div style="color: var(--text-muted);">總耗時</div>
+                    <div id="modalTotalTime" class="font-bold text-base mt-0.5 font-mono">02:15</div>
+                </div>
+            </div>
+
+            <div class="flex gap-2.5">
+                <button onclick="closeResultModal()" class="flex-1 eye-btn py-2.5 rounded-xl text-sm font-medium">
+                    檢視棋盤
+                </button>
+                <button onclick="resetGame()" class="flex-1 eye-btn-primary py-2.5 rounded-xl text-sm font-bold shadow-md">
+                    再來一局
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 規則與操作說明彈窗 -->
+    <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="eye-card modal-animate max-w-md w-full rounded-3xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-bold">五子棋規則與護眼功能說明</h3>
+                <button onclick="closeRulesModal()" class="p-1.5 rounded-lg eye-btn text-xs">✕</button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm leading-relaxed" style="color: var(--text-muted);">
+                <p><strong style="color: var(--text-main);">1. 基本規則：</strong>採用標準 15×15 棋盤，黑子先手、白子後手輪流落子。率先在橫、直、斜任一方向連成 <strong>5 顆或以上</strong>同色棋子者獲勝。</p>
+                <p><strong style="color: var(--text-main);">2. 觸控防誤觸設計：</strong>在手機或平板上，系統預設自動開啟「兩段式確認落子」— 第一次點擊顯示準星位置，再次點擊同一位置（或點擊下方確認鈕）即可落子。</p>
+                <p><strong style="color: var(--text-main);">3. AI 難度說明：</strong>
+                    <br>• <strong>入門</strong>：適合初學者練習基本連子與防守。
+                    <br>• <strong>進階</strong>：具備活三、衝四、雙活三與即時防守攔截能力。
+                    <br>• <strong>大師</strong>：採用 Minimax 演算法結合 Alpha-Beta 剪枝深度推演。
+                </p>
+                <p><strong style="color: var(--text-main);">4. 護眼模式：</strong>右上角可隨時切換「豆沙綠」、「暖木紋」與「低藍光暗夜」三種低眩光配色。</p>
+            </div>
+            <button onclick="closeRulesModal()" class="w-full mt-5 eye-btn-primary py-2.5 rounded-xl text-sm font-bold">
+                我知道了
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ==========================================
+         * 1. 核心遊戲狀態與常數定義
+         * ==========================================
+         */
+        const BOARD_SIZE = 15;
+        const EMPTY = 0;
+        const BLACK = 1;
+        const WHITE = 2;
+
+        // 遊戲狀態
+        let board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
+        let moveHistory = []; // { row, col, player }
+        let currentPlayer = BLACK;
+        let gameOver = false;
+        let winningLine = []; // [{ row, col }, ...]
+        
+        // 設定狀態
+        let gameMode = 'pve'; // 'pve' | 'pvp'
+        let difficulty = 'medium'; // 'easy' | 'medium' | 'hard'
+        let playerColor = BLACK; // PvE 中玩家執黑或執白
+        let isAiThinking = false;
+        let soundEnabled = true;
+        
+        // 觸控防誤觸與提示狀態
+        // 偵測是否為觸控裝置，若是則預設開啟兩段式確認落子
+        const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        let confirmMoveMode = isTouchDevice; 
+        let previewPos = null; // { row, col }
+        let hoverPos = null;   // { row, col } (滑鼠懸停)
+        let hintPos = null;    // { row, col } (AI 建議位置)
+
+        // 計時器與統計
+        let blackSeconds = 0;
+        let whiteSeconds = 0;
+        let timerInterval = null;
+        let stats = { blackWins: 0, whiteWins: 0, draws: 0 };
+
+        // Canvas 變數
+        const canvas = document.getElementById('gomokuCanvas');
+        const ctx = canvas.getContext('2d');
+        let cellSize = 0;
+        let padding = 0;
+
+        /**
+         * ==========================================
+         * 2. Web Audio API 音效合成器 (無外部音檔)
+         * ==========================================
+         */
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // 清脆的棋子敲擊木盤聲
+        function playStoneSound(isBlack = true) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                // 黑子音調略沉穩，白子略清亮
+                const baseFreq = isBlack ? 260 : 310;
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(65, now + 0.065);
+
+                gain.gain.setValueAtTime(0.45, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.075);
+            } catch (e) {
+                // 忽略瀏覽器自動播放限制錯誤
+            }
+        }
+
+        // 預覽準星輕微提示音
+        function playTickSound() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(620, now);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.035);
+            } catch (e) {}
+        }
+
+        // 勝利和弦音效
+        function playWinSound() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const now = audioCtx.currentTime + idx * 0.1;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.46);
+                });
+            } catch (e) {}
+        }
+
+        /**
+         * ==========================================
+         * 3. 棋盤高解析度繪製 (HiDPI Retina 支援)
+         * ==========================================
+         */
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            // 扣除容器內距
+            const style = getComputedStyle(canvas.parentElement);
+            const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+            const size = Math.floor(rect.width - padX);
+            
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // 預留邊距繪製座標標籤 (A-O, 1-15)
+            padding = Math.max(22, size * 0.055);
+            cellSize = (size - padding * 2) / (BOARD_SIZE - 1);
+
+            drawBoard();
+        }
+
+        function getCssVar(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        function drawBoard() {
+            const dpr = window.devicePixelRatio || 1;
+            const size = canvas.width / dpr;
+            if (size <= 0) return;
+
+            ctx.clearRect(0, 0, size, size);
+
+            const lineColor = getCssVar('--board-line');
+            const coordColor = getCssVar('--board-coord');
+            const accentColor = getCssVar('--accent-primary');
+            const winColor = getCssVar('--highlight-win');
+
+            // 1. 繪製棋盤網格線
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 1.15;
+
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                const pos = padding + i * cellSize;
+                
+                // 橫線
+                ctx.beginPath();
+                ctx.moveTo(padding, pos);
+                ctx.lineTo(padding + (BOARD_SIZE - 1) * cellSize, pos);
+                ctx.stroke();
+
+                // 直線
+                ctx.beginPath();
+                ctx.moveTo(pos, padding);
+                ctx.lineTo(pos, padding + (BOARD_SIZE - 1) * cellSize);
+                ctx.stroke();
+            }
+
+            // 2. 繪製外框加粗線
+            ctx.lineWidth = 2;
+            ctx.strokeRect(
+                padding,
+                padding,
+                (BOARD_SIZE - 1) * cellSize,
+                (BOARD_SIZE - 1) * cellSize
+            );
+
+            // 3. 繪製座標文字 (A-O 與 1-15)
+            ctx.fillStyle = coordColor;
+            const fontSize = Math.max(9, Math.min(12, cellSize * 0.34));
+            ctx.font = `500 ${fontSize}px "Noto Sans TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                const pos = padding + i * cellSize;
+                const letter = String.fromCharCode(65 + i); // A ~ O
+                const number = (BOARD_SIZE - i).toString(); // 15 ~ 1
+
+                // 上下字母
+                ctx.fillText(letter, pos, padding * 0.45);
+                // 左右數字
+                ctx.fillText(number, padding * 0.45, pos);
+            }
+
+            // 4. 繪製天元與四星位 (3,3), (3,11), (7,7), (11,3), (11,11)
+            const starPoints = [
+                [3, 3], [3, 11], [7, 7], [11, 3], [11, 11]
+            ];
+            ctx.fillStyle = lineColor;
+            const starRadius = Math.max(2.5, cellSize * 0.11);
+            starPoints.forEach(([r, c]) => {
+                const x = padding + c * cellSize;
+                const y = padding + r * cellSize;
+                ctx.beginPath();
+                ctx.arc(x, y, starRadius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 5. 繪製所有已落下的棋子
+            const stoneRadius = cellSize * 0.43;
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] !== EMPTY) {
+                        drawStone(r, c, board[r][c], stoneRadius, 1.0);
+                    }
+                }
+            }
+
+            // 6. 標示最後一手位置
+            if (moveHistory.length > 0) {
+                const last = moveHistory[moveHistory.length - 1];
+                const lx = padding + last.col * cellSize;
+                const ly = padding + last.row * cellSize;
+
+                ctx.fillStyle = '#E63946';
+                ctx.beginPath();
+                ctx.arc(lx, ly, Math.max(3, cellSize * 0.12), 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 7. 繪製勝利五子連線高亮特效
+            if (winningLine.length >= 5) {
+                const first = winningLine[0];
+                const last = winningLine[winningLine.length - 1];
+                
+                ctx.save();
+                ctx.strokeStyle = winColor;
+                ctx.lineWidth = Math.max(3.5, cellSize * 0.14);
+                ctx.lineCap = 'round';
+                ctx.shadowColor = winColor;
+                ctx.shadowBlur = 10;
+
+                ctx.beginPath();
+                ctx.moveTo(padding + first.col * cellSize, padding + first.row * cellSize);
+                ctx.lineTo(padding + last.col * cellSize, padding + last.row * cellSize);
+                ctx.stroke();
+
+                // 為每顆勝利棋子加上發光外環
+                winningLine.forEach(pt => {
+                    const px = padding + pt.col * cellSize;
+                    const py = padding + pt.row * cellSize;
+                    ctx.beginPath();
+                    ctx.arc(px, py, stoneRadius + 2, 0, Math.PI * 2);
+                    ctx.stroke();
+                });
+                ctx.restore();
+            }
+
+            // 8. 繪製 AI 提示位置 (Hint)
+            if (hintPos && !gameOver && board[hintPos.row][hintPos.col] === EMPTY) {
+                const hx = padding + hintPos.col * cellSize;
+                const hy = padding + hintPos.row * cellSize;
+                ctx.save();
+                ctx.strokeStyle = accentColor;
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                ctx.arc(hx, hy, stoneRadius * 0.92, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                ctx.fillStyle = accentColor;
+                ctx.font = `bold ${Math.max(10, cellSize * 0.35)}px sans-serif`;
+                ctx.fillText('★', hx, hy);
+                ctx.restore();
+            }
+
+            // 9. 繪製滑鼠懸停半透明預覽 (桌機版)
+            if (!gameOver && !isAiThinking && hoverPos && !previewPos) {
+                if (board[hoverPos.row][hoverPos.col] === EMPTY) {
+                    drawStone(hoverPos.row, hoverPos.col, currentPlayer, stoneRadius, 0.38);
+                }
+            }
+
+            // 10. 繪製兩段式觸控確認準星 (手機/平板防誤觸)
+            if (!gameOver && !isAiThinking && previewPos) {
+                if (board[previewPos.row][previewPos.col] === EMPTY) {
+                    const px = padding + previewPos.col * cellSize;
+                    const py = padding + previewPos.row * cellSize;
+
+                    // 半透明棋子
+                    drawStone(previewPos.row, previewPos.col, currentPlayer, stoneRadius, 0.65);
+
+                    // 高對比瞄準十字準星
+                    ctx.save();
+                    ctx.strokeStyle = accentColor;
+                    ctx.lineWidth = 2.5;
+                    const rOuter = stoneRadius * 1.15;
+                    ctx.beginPath();
+                    ctx.arc(px, py, rOuter, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        }
+
+        // 繪製具備立體溫潤質感的棋子
+        function drawStone(row, col, color, radius, alpha = 1.0) {
+            const x = padding + col * cellSize;
+            const y = padding + row * cellSize;
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+
+            // 柔和投影
+            if (alpha > 0.8) {
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+                ctx.shadowBlur = radius * 0.32;
+                ctx.shadowOffsetX = radius * 0.12;
+                ctx.shadowOffsetY = radius * 0.16;
+            }
+
+            const grad = ctx.createRadialGradient(
+                x - radius * 0.32,
+                y - radius * 0.32,
+                radius * 0.08,
+                x,
+                y,
+                radius
+            );
+
+            if (color === BLACK) {
+                // 溫潤墨玉黑子
+                grad.addColorStop(0, '#636B73');
+                grad.addColorStop(0.35, '#262A2E');
+                grad.addColorStop(1, '#0E1012');
+            } else {
+                // 羊脂白玉子
+                grad.addColorStop(0, '#FFFFFF');
+                grad.addColorStop(0.65, '#F2F4F6');
+                grad.addColorStop(1, '#CBD2D9');
+            }
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 白子加上極細微邊框增强在淺色棋盤上的辨識度
+            if (color === WHITE) {
+                ctx.shadowColor = 'transparent';
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.14)';
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * ==========================================
+         * 4. 棋盤互動與觸控防誤觸邏輯
+         * ==========================================
+         */
+        function getGridCoordFromEvent(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            const col = Math.round((x - padding) / cellSize);
+            const row = Math.round((y - padding) / cellSize);
+
+            if (row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE) {
+                // 檢查點擊距離是否足夠靠近交叉點 (容許半徑 0.48 格)
+                const targetX = padding + col * cellSize;
+                const targetY = padding + row * cellSize;
+                const dist = Math.hypot(x - targetX, y - targetY);
+                if (dist <= cellSize * 0.52) {
+                    return { row, col };
+                }
+            }
+            return null;
+        }
+
+        function formatCoord(row, col) {
+            const letter = String.fromCharCode(65 + col);
+            const num = BOARD_SIZE - row;
+            return `${letter}${num}`;
+        }
+
+        // 滑鼠移動預覽
+        canvas.addEventListener('mousemove', (e) => {
+            if (gameOver || isAiThinking || confirmMoveMode) return;
+            if (gameMode === 'pve' && currentPlayer !== playerColor) return;
+
+            const coord = getGridCoordFromEvent(e.clientX, e.clientY);
+            if (!coord && hoverPos) {
+                hoverPos = null;
+                drawBoard();
+            } else if (coord && (!hoverPos || hoverPos.row !== coord.row || hoverPos.col !== coord.col)) {
+                hoverPos = coord;
+                drawBoard();
+            }
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            hoverPos = null;
+            drawBoard();
+        });
+
+        // 統一處理點擊與觸控落子
+        function handleBoardTap(clientX, clientY) {
+            if (gameOver || isAiThinking) return;
+            if (gameMode === 'pve' && currentPlayer !== playerColor) return;
+
+            const coord = getGridCoordFromEvent(clientX, clientY);
+            if (!coord) return;
+            if (board[coord.row][coord.col] !== EMPTY) return;
+
+            // 若開啟兩段式確認落子模式
+            if (confirmMoveMode) {
+                if (previewPos && previewPos.row === coord.row && previewPos.col === coord.col) {
+                    // 第二次點擊同一位置 -> 正式落子
+                    confirmPreviewMove();
+                } else {
+                    // 第一次點擊 -> 顯示準星預覽
+                    previewPos = coord;
+                    playTickSound();
+                    document.getElementById('previewCoordText').textContent = `預選位置: ${formatCoord(coord.row, coord.col)}`;
+                    document.getElementById('touchConfirmBar').classList.remove('hidden');
+                    drawBoard();
+                }
+            } else {
+                // 直接落子模式
+                executeMove(coord.row, coord.col);
+            }
+        }
+
+        canvas.addEventListener('click', (e) => {
+            handleBoardTap(e.clientX, e.clientY);
+        });
+
+        // 觸控事件支援（防止捲動干擾並即時響應）
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                e.preventDefault(); // 阻止觸控產生延遲或雙擊縮放
+                const touch = e.touches[0];
+                handleBoardTap(touch.clientX, touch.clientY);
+            }
+        }, { passive: false });
+
+        function confirmPreviewMove() {
+            if (!previewPos) return;
+            const { row, col } = previewPos;
+            cancelPreviewMove();
+            executeMove(row, col);
+        }
+
+        function cancelPreviewMove() {
+            previewPos = null;
+            document.getElementById('touchConfirmBar').classList.add('hidden');
+            drawBoard();
+        }
+
+        /**
+         * ==========================================
+         * 5. 落子執行、勝負判定與狀態更新
+         * ==========================================
+         */
+        function executeMove(row, col) {
+            if (gameOver || board[row][col] !== EMPTY) return;
+
+            // 啟動計時器（第一手落下時開始）
+            if (moveHistory.length === 0 && !timerInterval) {
+                startTimer();
+            }
+
+            board[row][col] = currentPlayer;
+            moveHistory.push({ row, col, player: currentPlayer });
+            hintPos = null;
+            hoverPos = null;
+            previewPos = null;
+            document.getElementById('touchConfirmBar').classList.add('hidden');
+
+            playStoneSound(currentPlayer === BLACK);
+
+            // 檢查是否五子連珠
+            const winCoords = checkWin(row, col, currentPlayer);
+            if (winCoords) {
+                gameOver = true;
+                winningLine = winCoords;
+                stopTimer();
+                drawBoard();
+                updateUIState();
+                playWinSound();
+                handleGameWin(currentPlayer);
+                return;
+            }
+
+            // 檢查是否棋盤已滿（平局）
+            if (moveHistory.length === BOARD_SIZE * BOARD_SIZE) {
+                gameOver = true;
+                stopTimer();
+                drawBoard();
+                updateUIState();
+                handleGameDraw();
+                return;
+            }
+
+            // 切換回合
+            currentPlayer = currentPlayer === BLACK ? WHITE : BLACK;
+            drawBoard();
+            updateUIState();
+
+            // 若為人機模式且輪到 AI
+            if (!gameOver && gameMode === 'pve' && currentPlayer !== playerColor) {
+                triggerAiMove();
+            }
+        }
+
+        // 檢查四個方向是否有五子連線
+        function checkWin(row, col, player) {
+            const directions = [
+                [0, 1],  // 水平
+                [1, 0],  // 垂直
+                [1, 1],  // 主對角線
+                [1, -1]  // 副對角線
+            ];
+
+            for (const [dr, dc] of directions) {
+                let line = [{ row, col }];
+
+                // 正向延伸
+                let r = row + dr;
+                let c = col + dc;
+                while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === player) {
+                    line.push({ row: r, col: c });
+                    r += dr;
+                    c += dc;
+                }
+
+                // 反向延伸
+                r = row - dr;
+                c = col - dc;
+                while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === player) {
+                    line.unshift({ row: r, col: c });
+                    r -= dr;
+                    c -= dc;
+                }
+
+                if (line.length >= 5) {
+                    return line;
+                }
+            }
+            return null;
+        }
+
+        function handleGameWin(winner) {
+            const isBlack = winner === BLACK;
+            if (isBlack) stats.blackWins++;
+            else stats.whiteWins++;
+            updateStatsDisplay();
+
+            const winnerText = isBlack ? '黑方獲勝！' : '白方獲勝！';
+            let subText = '五子連珠，精彩絕倫的對局！';
+            if (gameMode === 'pve') {
+                subText = (winner === playerColor) 
+                    ? '恭喜您戰勝了電腦 AI！' 
+                    : 'AI 棋高一著，再接再厲！';
+            }
+
+            document.getElementById('statusBanner').textContent = `🎉 ${winnerText} ${subText}`;
+            document.getElementById('resultIcon').textContent = (gameMode === 'pve' && winner !== playerColor) ? '🤖' : '🏆';
+            document.getElementById('resultTitle').textContent = winnerText;
+            document.getElementById('resultSubtitle').textContent = subText;
+            document.getElementById('modalMoveCount').textContent = `${moveHistory.length} 手`;
+            document.getElementById('modalTotalTime').textContent = formatTime(blackSeconds + whiteSeconds);
+
+            setTimeout(() => {
+                document.getElementById('resultModal').classList.remove('hidden');
+            }, 450);
+        }
+
+        function handleGameDraw() {
+            stats.draws++;
+            updateStatsDisplay();
+            document.getElementById('statusBanner').textContent = '🤝 棋盤已滿，雙方握手言和！';
+            document.getElementById('resultIcon').textContent = '🤝';
+            document.getElementById('resultTitle').textContent = '平局收場！';
+            document.getElementById('resultSubtitle').textContent = '雙方勢均力敵，難分高下。';
+            document.getElementById('modalMoveCount').textContent = `${moveHistory.length} 手`;
+            document.getElementById('modalTotalTime').textContent = formatTime(blackSeconds + whiteSeconds);
+            document.getElementById('resultModal').classList.remove('hidden');
+        }
+
+        /**
+         * ==========================================
+         * 6. 智慧五子棋 AI 引擎 (棋型評估 + Minimax)
+         * ==========================================
+         */
+        function triggerAiMove() {
+            isAiThinking = true;
+            updateUIState();
+
+            // 給予短暫延遲讓 UI 先渲染「AI 思考中」狀態，體驗更自然
+            setTimeout(() => {
+                const aiColor = playerColor === BLACK ? WHITE : BLACK;
+                const bestMove = computeBestMove(aiColor, difficulty);
+                isAiThinking = false;
+                if (bestMove) {
+                    executeMove(bestMove.row, bestMove.col);
+                }
+            }, difficulty === 'hard' ? 180 : 280);
+        }
+
+        // 提示功能：幫目前回合玩家計算最佳建議位置
+        function showHint() {
+            if (gameOver || isAiThinking) return;
+            if (gameMode === 'pve' && currentPlayer !== playerColor) return;
+
+            const suggestion = computeBestMove(currentPlayer, 'hard');
+            if (suggestion) {
+                hintPos = suggestion;
+                playTickSound();
+                document.getElementById('statusBanner').textContent = `💡 建議落子位置：${formatCoord(suggestion.row, suggestion.col)}（已於棋盤標示星號）`;
+                drawBoard();
+            }
+        }
+
+        // 取得候選落子點（僅搜尋現有棋子周圍 2 格內的空位，大幅提升效能）
+        function getCandidateMoves() {
+            if (moveHistory.length === 0) {
+                return [{ row: 7, col: 7 }]; // 第一手必下天元
+            }
+
+            const candidates = new Set();
+            const range = 2;
+
+            for (const move of moveHistory) {
+                for (let dr = -range; dr <= range; dr++) {
+                    for (let dc = -range; dc <= range; dc++) {
+                        const r = move.row + dr;
+                        const c = move.col + dc;
+                        if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === EMPTY) {
+                            candidates.add(r * BOARD_SIZE + c);
+                        }
+                    }
+                }
+            }
+
+            return Array.from(candidates).map(idx => ({
+                row: Math.floor(idx / BOARD_SIZE),
+                col: idx % BOARD_SIZE
+            }));
+        }
+
+        // 評估單一點位對特定顏色的進攻/防守價值
+        function evaluatePoint(row, col, color) {
+            const directions = [[0, 1], [1, 0], [1, 1], [1, -1]];
+            let totalScore = 0;
+
+            for (const [dr, dc] of directions) {
+                let count = 1;
+                let openEnds = 0;
+
+                // 正向
+                let r = row + dr;
+                let c = col + dc;
+                while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === color) {
+                    count++;
+                    r += dr;
+                    c += dc;
+                }
+                if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === EMPTY) {
+                    openEnds++;
+                }
+
+                // 反向
+                r = row - dr;
+                c = col - dc;
+                while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === color) {
+                    count++;
+                    r -= dr;
+                    c -= dc;
+                }
+                if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === EMPTY) {
+                    openEnds++;
+                }
+
+                // 棋型權重評分表
+                if (count >= 5) {
+                    totalScore += 1000000; // 成五
+                } else if (count === 4) {
+                    if (openEnds === 2) totalScore += 100000; // 活四
+                    else if (openEnds === 1) totalScore += 15000; // 衝四
+                } else if (count === 3) {
+                    if (openEnds === 2) totalScore += 12000; // 活三
+                    else if (openEnds === 1) totalScore += 1500; // 眠三
+                } else if (count === 2) {
+                    if (openEnds === 2) totalScore += 1000; // 活二
+                    else if (openEnds === 1) totalScore += 150; // 眠二
+                } else if (count === 1 && openEnds === 2) {
+                    totalScore += 30;
+                }
+            }
+
+            // 靠近天元的微小位置加權
+            const centerDist = Math.abs(row - 7) + Math.abs(col - 7);
+            totalScore += (14 - centerDist) * 3;
+
+            return totalScore;
+        }
+
+        function computeBestMove(aiColor, level) {
+            const opponentColor = aiColor === BLACK ? WHITE : BLACK;
+            const candidates = getCandidateMoves();
+            if (candidates.length === 0) return null;
+            if (candidates.length === 1) return candidates[0];
+
+            // 計算每個候選點的啟發式分數
+            const scoredMoves = candidates.map(pt => {
+                const attackScore = evaluatePoint(pt.row, pt.col, aiColor);
+                const defendScore = evaluatePoint(pt.row, pt.col, opponentColor);
+                
+                // 難度調整權重
+                let combined = 0;
+                if (level === 'easy') {
+                    // 入門：加入隨機波動且降低防守敏感度
+                    combined = attackScore + defendScore * 0.65 + (Math.random() * 2500);
+                } else if (level === 'medium') {
+                    // 進階：攻守平衡，優先成五或阻擋對手成五/活四
+                    combined = attackScore * 1.05 + defendScore * 0.98 + (Math.random() * 40);
+                } else {
+                    // 大師：高精準攻防評估
+                    combined = attackScore * 1.1 + defendScore * 1.02;
+                }
+
+                return { ...pt, score: combined, attackScore, defendScore };
+            });
+
+            // 依分數由高到低排序
+            scoredMoves.sort((a, b) => b.score - a.score);
+
+            // 若有必勝手（成五）或必須立即封堵的對手成五，直接返回
+            if (scoredMoves[0].attackScore >= 1000000 || scoredMoves[0].defendScore >= 1000000) {
+                return scoredMoves[0];
+            }
+
+            // 若為入門或進階，直接選取最高分點
+            if (level !== 'hard') {
+                return scoredMoves[0];
+            }
+
+            // 大師難度：對前 6 個最佳候選點進行 2 層 Minimax Alpha-Beta 深度推演
+            const topCandidates = scoredMoves.slice(0, 6);
+            let bestMove = topCandidates[0];
+            let bestVal = -Infinity;
+            let alpha = -Infinity;
+            let beta = Infinity;
+
+            for (const move of topCandidates) {
+                board[move.row][move.col] = aiColor;
+                const val = minimax(1, false, aiColor, opponentColor, alpha, beta, move);
+                board[move.row][move.col] = EMPTY;
+
+                if (val > bestVal) {
+                    bestVal = val;
+                    bestMove = move;
+                }
+                alpha = Math.max(alpha, bestVal);
+            }
+
+            return bestMove;
+        }
+
+        // 2層深度搜尋評估對手最強反擊
+        function minimax(depth, isMaximizing, aiColor, opponentColor, alpha, beta, lastMove) {
+            // 檢查上一手是否已分出勝負
+            if (checkWin(lastMove.row, lastMove.col, isMaximizing ? opponentColor : aiColor)) {
+                return isMaximizing ? -900000 : 900000;
+            }
+
+            if (depth >= 2) {
+                // 葉節點快速局勢評估
+                const nextCandidates = getCandidateMoves().slice(0, 5);
+                let maxAi = 0;
+                let maxOpp = 0;
+                for (const pt of nextCandidates) {
+                    maxAi = Math.max(maxAi, evaluatePoint(pt.row, pt.col, aiColor));
+                    maxOpp = Math.max(maxOpp, evaluatePoint(pt.row, pt.col, opponentColor));
+                }
+                return maxAi - maxOpp * 1.05;
+            }
+
+            const candidates = getCandidateMoves()
+                .map(pt => ({
+                    ...pt,
+                    h: evaluatePoint(pt.row, pt.col, isMaximizing ? aiColor : opponentColor) +
+                       evaluatePoint(pt.row, pt.col, isMaximizing ? opponentColor : aiColor)
+                }))
+                .sort((a, b) => b.h - a.h)
+                .slice(0, 5);
+
+            if (isMaximizing) {
+                let maxEval = -Infinity;
+                for (const move of candidates) {
+                    board[move.row][move.col] = aiColor;
+                    const ev = minimax(depth + 1, false, aiColor, opponentColor, alpha, beta, move);
+                    board[move.row][move.col] = EMPTY;
+                    maxEval = Math.max(maxEval, ev);
+                    alpha = Math.max(alpha, ev);
+                    if (beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (const move of candidates) {
+                    board[move.row][move.col] = opponentColor;
+                    const ev = minimax(depth + 1, true, aiColor, opponentColor, alpha, beta, move);
+                    board[move.row][move.col] = EMPTY;
+                    minEval = Math.min(minEval, ev);
+                    beta = Math.min(beta, ev);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+
+        /**
+         * ==========================================
+         * 7. 控制功能：悔棋、重開、主題與設定切換
+         * ==========================================
+         */
+        function undoMove() {
+            if (isAiThinking || moveHistory.length === 0) return;
+
+            cancelPreviewMove();
+            hintPos = null;
+
+            // 若遊戲已結束，悔棋可恢復對局狀態
+            if (gameOver) {
+                gameOver = false;
+                winningLine = [];
+                startTimer();
+            }
+
+            if (gameMode === 'pve') {
+                // 人機模式下，若輪到玩家，需一次退回兩步（AI 的一手 + 玩家的一手）
+                if (currentPlayer === playerColor && moveHistory.length >= 2) {
+                    const m1 = moveHistory.pop();
+                    board[m1.row][m1.col] = EMPTY;
+                    const m2 = moveHistory.pop();
+                    board[m2.row][m2.col] = EMPTY;
+                } else if (moveHistory.length === 1 && playerColor === WHITE) {
+                    // 若玩家執白且 AI 剛下第一手，不允許退回 AI 的開局手
+                    return;
+                } else {
+                    const m = moveHistory.pop();
+                    board[m.row][m.col] = EMPTY;
+                    currentPlayer = m.player;
+                }
+            } else {
+                // 雙人模式每次退一步
+                const last = moveHistory.pop();
+                board[last.row][last.col] = EMPTY;
+                currentPlayer = last.player;
+            }
+
+            playTickSound();
+            drawBoard();
+            updateUIState();
+        }
+
+        function resetGame() {
+            stopTimer();
+            closeResultModal();
+            cancelPreviewMove();
+
+            board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
+            moveHistory = [];
+            currentPlayer = BLACK;
+            gameOver = false;
+            winningLine = [];
+            isAiThinking = false;
+            hintPos = null;
+            hoverPos = null;
+            blackSeconds = 0;
+            whiteSeconds = 0;
+
+            updateTimerDisplay();
+            drawBoard();
+            updateUIState();
+
+            // 若為人機模式且玩家選擇執白（後手），由 AI 先落第一手
+            if (gameMode === 'pve' && playerColor === WHITE) {
+                triggerAiMove();
+            }
+        }
+
+        // 切換護眼主題
+        function setTheme(themeName) {
+            if (themeName === 'green') {
+                document.documentElement.removeAttribute('data-theme');
+            } else {
+                document.documentElement.setAttribute('data-theme', themeName);
+            }
+
+            // 更新按鈕選中樣式
+            ['green', 'wood', 'dark'].forEach(t => {
+                const btn = document.getElementById(`theme-${t}`);
+                if (t === themeName) {
+                    btn.classList.add('eye-btn-primary', 'shadow-xs');
+                } else {
+                    btn.classList.remove('eye-btn-primary', 'shadow-xs');
+                }
+            });
+
+            drawBoard();
+        }
+
+        // 切換音效
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('iconSoundOn').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('iconSoundOff').classList.toggle('hidden', soundEnabled);
+            document.getElementById('soundLabel').textContent = soundEnabled ? '音效開' : '靜音';
+            if (soundEnabled) playTickSound();
+        }
+
+        // 切換對戰模式 (PvE / PvP)
+        function setGameMode(mode) {
+            if (gameMode === mode) return;
+            gameMode = mode;
+
+            document.getElementById('mode-pve').className = mode === 'pve'
+                ? 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium border transition-all eye-btn-primary'
+                : 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium border transition-all eye-btn';
+            document.getElementById('mode-pvp').className = mode === 'pvp'
+                ? 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium border transition-all eye-btn-primary'
+                : 'py-2 px-3 rounded-xl text-xs sm:text-sm font-medium border transition-all eye-btn';
+
+            const pveGroup = document.getElementById('pveSettingsGroup');
+            if (mode === 'pve') {
+                pveGroup.classList.remove('hidden');
+            } else {
+                pveGroup.classList.add('hidden');
+            }
+
+            resetGame();
+        }
+
+        // 切換 AI 難度
+        function setDifficulty(level) {
+            difficulty = level;
+            ['easy', 'medium', 'hard'].forEach(d => {
+                const btn = document.getElementById(`diff-${d}`);
+                btn.className = (d === level)
+                    ? 'py-2 px-2 rounded-xl text-xs font-medium border transition-all eye-btn-primary'
+                    : 'py-2 px-2 rounded-xl text-xs font-medium border transition-all eye-btn';
+            });
+            playTickSound();
+        }
+
+        // 切換玩家執黑或執白
+        function setPlayerColor(color) {
+            if (playerColor === color) return;
+            playerColor = color;
+
+            document.getElementById('color-black').className = (color === BLACK)
+                ? 'py-2 px-3 rounded-xl text-xs font-medium border flex items-center justify-center gap-1.5 transition-all eye-btn-primary'
+                : 'py-2 px-3 rounded-xl text-xs font-medium border flex items-center justify-center gap-1.5 transition-all eye-btn';
+            document.getElementById('color-white').className = (color === WHITE)
+                ? 'py-2 px-3 rounded-xl text-xs font-medium border flex items-center justify-center gap-1.5 transition-all eye-btn-primary'
+                : 'py-2 px-3 rounded-xl text-xs font-medium border flex items-center justify-center gap-1.5 transition-all eye-btn';
+
+            resetGame();
+        }
+
+        // 切換兩段式確認落子開關
+        function toggleConfirmMode() {
+            confirmMoveMode = !confirmMoveMode;
+            cancelPreviewMove();
+            updateConfirmToggleUI();
+            playTickSound();
+        }
+
+        function updateConfirmToggleUI() {
+            const btn = document.getElementById('btnConfirmToggle');
+            const knob = document.getElementById('confirmToggleKnob');
+            btn.setAttribute('aria-checked', confirmMoveMode);
+            if (confirmMoveMode) {
+                btn.style.backgroundColor = 'var(--accent-primary)';
+                knob.style.backgroundColor = '#FFFFFF';
+                knob.style.transform = 'translateX(20px)';
+            } else {
+                btn.style.backgroundColor = 'var(--bg-card-sub)';
+                knob.style.backgroundColor = '#9CA3AF';
+                knob.style.transform = 'translateX(0px)';
+            }
+        }
+
+        /**
+         * ==========================================
+         * 8. 計時器與 UI 介面同步更新
+         * ==========================================
+         */
+        function startTimer() {
+            stopTimer();
+            timerInterval = setInterval(() => {
+                if (gameOver) return;
+                if (currentPlayer === BLACK) blackSeconds++;
+                else whiteSeconds++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timerBlack').textContent = formatTime(blackSeconds);
+            document.getElementById('timerWhite').textContent = formatTime(whiteSeconds);
+            const activeSec = currentPlayer === BLACK ? blackSeconds : whiteSeconds;
+            document.getElementById('mobileTimer').textContent = formatTime(activeSec);
+        }
+
+        function updateStatsDisplay() {
+            document.getElementById('statBlackWins').textContent = stats.blackWins;
+            document.getElementById('statWhiteWins').textContent = stats.whiteWins;
+            document.getElementById('statDraws').textContent = stats.draws;
+        }
+
+        function updateUIState() {
+            // 更新玩家名稱標籤
+            const blackLabel = document.getElementById('labelBlackPlayer');
+            const whiteLabel = document.getElementById('labelWhitePlayer');
+            if (gameMode === 'pve') {
+                blackLabel.textContent = playerColor === BLACK ? '玩家 (黑子)' : '電腦 AI (黑子)';
+                whiteLabel.textContent = playerColor === WHITE ? '玩家 (白子)' : '電腦 AI (白子)';
+            } else {
+                blackLabel.textContent = '玩家 1 (黑子)';
+                whiteLabel.textContent = '玩家 2 (白子)';
+            }
+
+            // 更新步數
+            const count = moveHistory.length;
+            document.getElementById('desktopMoveCount').textContent = count;
+            document.getElementById('mobileMoveCount').textContent = count;
+
+            // 更新回合高亮框
+            const cardBlack = document.getElementById('cardBlack');
+            const cardWhite = document.getElementById('cardWhite');
+            if (!gameOver) {
+                if (currentPlayer === BLACK) {
+                    cardBlack.classList.add('active-turn-ring');
+                    cardWhite.classList.remove('active-turn-ring');
+                } else {
+                    cardWhite.classList.add('active-turn-ring');
+                    cardBlack.classList.remove('active-turn-ring');
+                }
+            } else {
+                cardBlack.classList.remove('active-turn-ring');
+                cardWhite.classList.remove('active-turn-ring');
+            }
+
+            // 更新手機版與桌機版提示文字
+            const mobileInd = document.getElementById('mobileTurnIndicator');
+            const statusBanner = document.getElementById('statusBanner');
+
+            if (!gameOver) {
+                if (isAiThinking) {
+                    mobileInd.innerHTML = `<span class="w-3.5 h-3.5 rounded-full ${currentPlayer === BLACK ? 'stone-icon-black' : 'stone-icon-white'} animate-bounce inline-block"></span><span>AI 正在推演棋路...</span>`;
+                    statusBanner.textContent = '🤔 電腦 AI 正在計算最佳落子...';
+                } else {
+                    const isBlackTurn = currentPlayer === BLACK;
+                    const who = gameMode === 'pve'
+                        ? (currentPlayer === playerColor ? '您的回合' : 'AI 回合')
+                        : (isBlackTurn ? '黑子回合' : '白子回合');
+                    mobileInd.innerHTML = `<span class="w-3.5 h-3.5 rounded-full ${isBlackTurn ? 'stone-icon-black' : 'stone-icon-white'} inline-block"></span><span>${who} (${isBlackTurn ? '黑' : '白'})</span>`;
+                    statusBanner.textContent = confirmMoveMode
+                        ? `輪到${isBlackTurn ? '黑方' : '白方'}：點擊預覽位置，再次點擊確認落子`
+                        : `輪到${isBlackTurn ? '黑方' : '白方'}落子，請點擊棋盤交叉點`;
+                }
+            }
+
+            // 更新按鈕可用狀態
+            document.getElementById('btnUndo').disabled = isAiThinking || moveHistory.length === 0 || (gameMode === 'pve' && playerColor === WHITE && moveHistory.length <= 1);
+            document.getElementById('btnHint').disabled = isAiThinking || gameOver || (gameMode === 'pve' && currentPlayer !== playerColor);
+        }
+
+        function closeResultModal() {
+            document.getElementById('resultModal').classList.add('hidden');
+        }
+
+        function openRulesModal() {
+            document.getElementById('rulesModal').classList.remove('hidden');
+        }
+
+        function closeRulesModal() {
+            document.getElementById('rulesModal').classList.add('hidden');
+        }
+
+        /**
+         * ==========================================
+         * 9. 視窗初始化與自適應監聽
+         * ==========================================
+         */
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+        });
+
+        window.onload = function () {
+            setTheme('green');
+            updateConfirmToggleUI();
+            resizeCanvas();
+            updateUIState();
+        };
+    </script>
+</body>
+</html>
