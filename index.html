@@ -1,36 +1,65 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <!-- 禁止使用者雙擊縮放，確保手機與平板點擊棋盤時流暢不誤觸 -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>五子棋 · 專業護眼對弈室</title>
-    <!-- 引入 Tailwind CSS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五子棋 · 護眼對弈室 (Gomoku Eye-Care Edition)</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入 Google Fonts: Noto Sans TC 提升繁體中文閱讀質感 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    
     <style>
-        /* 定義三種護眼色彩系統 CSS 變數 */
         :root {
-            /* 主題 1：溫潤豆沙綠 (預設護眼) */
-            --bg-app: #E6EFE8;
-            --bg-card: #F3F8F4;
-            --bg-card-sub: #E1ECE3;
-            --text-main: #243329;
-            --text-muted: #556B5D;
-            --border-color: #C7D9CC;
+            /* 主題 1：豆沙綠護眼主題 (預設) */
+            --bg-app: #E6EFE9;
+            --bg-card: #F4F9F6;
+            --bg-card-sub: #E1ECE5;
+            --text-main: #233329;
+            --text-muted: #526B5C;
+            --border-color: #C7D9CE;
             --accent-primary: #3B7A57;
             --accent-hover: #2E6145;
             --accent-text: #FFFFFF;
-            --board-bg: #DCE8DE;
-            --board-border: #8BA893;
-            --board-line: #4B6352;
-            --board-coord: #5C7563;
+            --board-bg: #DCE8DF;
+            --board-border: #8BA896;
+            --board-line: #466151;
+            --board-coord: #587564;
             --highlight-win: #D9534F;
-            --shadow-card: 0 10px 25px -5px rgba(36, 51, 41, 0.08), 0 8px 10px -6px rgba(36, 51, 41, 0.04);
+            --shadow-card: 0 10px 25px -5px rgba(35, 51, 41, 0.08), 0 8px 10px -6px rgba(35, 51, 41, 0.04);
+        }
+
+        /* 棋盤外框與畫布自適應：手機版極大化滿版空間 */
+        .board-wrapper {
+            background-color: var(--board-bg);
+            border: 2px solid var(--board-border);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12), inset 0 0 15px rgba(0, 0, 0, 0.04);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: min(98vw, 640px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        @media (min-width: 768px) {
+            .board-wrapper {
+                border-width: 3px;
+                max-width: min(86vw, 650px);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .board-wrapper {
+                max-width: min(82vh, 670px);
+            }
+        }
+
+        canvas#gomokuCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: pointer;
+            touch-action: none; /* 交由 JS 精準處理單指偏移預覽、拖曳與雙指縮放 */
         }
 
         [data-theme="wood"] {
@@ -137,32 +166,6 @@
             filter: none;
         }
 
-        /* 棋盤外框與畫布自適應 */
-        .board-wrapper {
-            background-color: var(--board-bg);
-            border: 3px solid var(--board-border);
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12), inset 0 0 15px rgba(0, 0, 0, 0.04);
-            transition: background-color 0.3s ease, border-color 0.3s ease;
-            aspect-ratio: 1 / 1;
-            width: 100%;
-            max-width: min(88vw, 620px);
-            position: relative;
-        }
-
-        @media (min-width: 1024px) {
-            .board-wrapper {
-                max-width: min(82vh, 660px);
-            }
-        }
-
-        canvas#gomokuCanvas {
-            width: 100%;
-            height: 100%;
-            display: block;
-            cursor: pointer;
-            touch-action: none; /* 交由 JS 精準處理觸控座標 */
-        }
-
         /* 棋子圖示微縮 */
         .stone-icon-black {
             background: radial-gradient(circle at 32% 30%, #5c636a 0%, #23272b 45%, #0d0f12 100%);
@@ -199,11 +202,11 @@
 <body class="antialiased selection:bg-emerald-600 selection:text-white">
 
     <!-- 頂部導覽列：標題與護眼主題切換 -->
-    <header class="w-full max-w-6xl mx-auto px-4 pt-3 pb-2 sm:pt-5 sm:pb-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl flex items-center justify-center eye-btn-primary shadow-sm">
+    <header class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pt-2 pb-1.5 sm:pt-4 sm:pb-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center eye-btn-primary shadow-sm shrink-0">
                 <!-- 五子棋極簡 SVG Logo -->
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="8" cy="8" r="3.5" fill="currentColor"/>
                     <circle cx="16" cy="16" r="3.5" fill="none"/>
                     <circle cx="16" cy="8" r="3.5" fill="currentColor"/>
@@ -211,24 +214,24 @@
                 </svg>
             </div>
             <div>
-                <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">五子棋 · 護眼對弈室</h1>
-                <p class="text-xs opacity-75 hidden sm:block" style="color: var(--text-muted);">15×15 標準規則 · 智慧 AI · 舒適低藍光視覺</p>
+                <h1 class="text-base sm:text-xl font-bold tracking-tight leading-tight">五子棋 · 護眼對弈室</h1>
+                <p class="text-xs opacity-75 hidden sm:block" style="color: var(--text-muted);">15×15 標準規則 · 智慧 AI · 觸控放大防誤觸</p>
             </div>
         </div>
 
         <!-- 護眼主題與音效快捷列 -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1 sm:gap-2">
             <!-- 主題切換器 -->
-            <div class="eye-card rounded-xl p-1 flex items-center gap-1" role="group" aria-label="護眼主題切換">
-                <button onclick="setTheme('green')" id="theme-green" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all" title="豆沙綠護眼主題">
+            <div class="eye-card rounded-xl p-0.5 sm:p-1 flex items-center gap-0.5 sm:gap-1" role="group" aria-label="護眼主題切換">
+                <button onclick="setTheme('green')" id="theme-green" class="px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all" title="豆沙綠護眼主題">
                     <span class="w-3 h-3 rounded-full bg-[#4F8A65] border border-black/10"></span>
                     <span class="hidden sm:inline">豆沙綠</span>
                 </button>
-                <button onclick="setTheme('wood')" id="theme-wood" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all" title="暖紙木紋主題">
+                <button onclick="setTheme('wood')" id="theme-wood" class="px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all" title="暖紙木紋主題">
                     <span class="w-3 h-3 rounded-full bg-[#C89F6D] border border-black/10"></span>
                     <span class="hidden sm:inline">暖木紋</span>
                 </button>
-                <button onclick="setTheme('dark')" id="theme-dark" class="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all" title="低藍光深邃暗夜">
+                <button onclick="setTheme('dark')" id="theme-dark" class="px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all" title="低藍光深邃暗夜">
                     <span class="w-3 h-3 rounded-full bg-[#2B3036] border border-white/20"></span>
                     <span class="hidden sm:inline">暗夜</span>
                 </button>
@@ -247,63 +250,84 @@
         </div>
     </header>
 
-    <!-- 主遊戲區：桌機左右分欄，手機/平板上下自適應排列 -->
-    <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 pb-6 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-7">
+    <!-- 主遊戲區：手機版極小邊距滿版棋盤，桌機左右分欄 -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-1 sm:px-4 pb-6 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-3 lg:gap-7">
         
         <!-- 左側/上方：棋盤區域 -->
         <div class="w-full lg:w-auto flex flex-col items-center justify-center">
             <!-- 手機版精簡狀態提示列 -->
-            <div class="w-full max-w-[min(88vw,620px)] lg:hidden mb-2 flex items-center justify-between px-3 py-2 rounded-xl eye-card text-xs sm:text-sm">
-                <div class="flex items-center gap-2 font-medium" id="mobileTurnIndicator">
+            <div class="w-full max-w-[98vw] sm:max-w-[min(86vw,650px)] lg:hidden mb-1.5 flex items-center justify-between px-3 py-2 rounded-xl eye-card text-xs sm:text-sm">
+                <div class="flex items-center gap-2 font-bold" id="mobileTurnIndicator">
                     <span class="w-3.5 h-3.5 rounded-full stone-icon-black inline-block"></span>
                     <span>黑子回合 (先手)</span>
                 </div>
-                <div class="flex items-center gap-3" style="color: var(--text-muted);">
+                <div class="flex items-center gap-2.5" style="color: var(--text-muted);">
                     <span>第 <strong id="mobileMoveCount" style="color: var(--text-main);">0</strong> 手</span>
                     <span id="mobileTimer" class="font-mono">00:00</span>
                 </div>
             </div>
 
             <!-- 棋盤畫布容器 -->
-            <div class="board-wrapper rounded-2xl p-1.5 sm:p-2.5 flex items-center justify-center">
+            <div class="board-wrapper rounded-xl sm:rounded-2xl p-0.5 sm:p-2 flex items-center justify-center">
                 <canvas id="gomokuCanvas"></canvas>
-                
-                <!-- 觸控兩段式落子浮動確認條（僅在觸控預覽模式下顯示） -->
-                <div id="touchConfirmBar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 eye-card px-3.5 py-2 rounded-full shadow-lg flex items-center gap-3 z-10 border-2" style="border-color: var(--accent-primary);">
-                    <span class="text-xs font-medium whitespace-nowrap" id="previewCoordText">位置: H8</span>
-                    <button onclick="confirmPreviewMove()" class="eye-btn-primary px-3 py-1 rounded-full text-xs font-bold shadow-sm">
-                        確認落子
-                    </button>
-                    <button onclick="cancelPreviewMove()" class="text-xs opacity-70 hover:opacity-100 px-1">
+
+                <!-- 右上角放大倍率指示標籤（當放大 > 1x 時顯示） -->
+                <div id="zoomBadge" class="hidden absolute top-2.5 right-2.5 eye-card px-2.5 py-1 rounded-full text-xs font-bold shadow-md flex items-center gap-1.5 z-10">
+                    <span id="zoomBadgeText">1.5x</span>
+                    <button onclick="setZoomLevel(1)" class="underline opacity-80 hover:opacity-100 ml-1">重設</button>
+                </div>
+            </div>
+
+            <!-- 專屬大型拇指「確認落子」動作列（預選位置時展開，極大化點擊區域） -->
+            <div id="touchConfirmBar" class="hidden w-full max-w-[98vw] sm:max-w-[min(86vw,650px)] lg:max-w-[min(82vh,670px)] mt-2.5 eye-card p-2 rounded-2xl border-2 flex items-center justify-between gap-2 shadow-lg" style="border-color: var(--accent-primary);">
+                <div class="flex items-center gap-2 pl-2">
+                    <span class="w-2.5 h-2.5 rounded-full animate-ping" style="background-color: var(--accent-primary);"></span>
+                    <span class="text-xs sm:text-sm font-bold" id="previewCoordText">預選：H8</span>
+                </div>
+                <div class="flex items-center gap-2 flex-1 justify-end">
+                    <button onclick="cancelPreviewMove()" class="eye-btn py-3 px-3.5 rounded-xl text-xs sm:text-sm font-medium">
                         取消
+                    </button>
+                    <button onclick="confirmPreviewMove()" class="eye-btn-primary py-3 px-5 sm:px-6 rounded-xl text-sm sm:text-base font-bold shadow-md flex items-center gap-1.5">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        <span>確認落子</span>
                     </button>
                 </div>
             </div>
 
-            <!-- 棋盤下方快捷操作列（手機與桌機皆可單手輕鬆點擊） -->
-            <div class="w-full max-w-[min(88vw,620px)] lg:max-w-[min(82vh,660px)] mt-3 grid grid-cols-4 gap-2 sm:gap-3">
-                <button onclick="undoMove()" id="btnUndo" class="eye-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 shadow-sm">
+            <!-- 棋盤下方大型觸控快捷操作列（5大按鈕：放大鏡、悔棋、提示、說明、新局） -->
+            <div class="w-full max-w-[98vw] sm:max-w-[min(86vw,650px)] lg:max-w-[min(82vh,670px)] mt-2.5 grid grid-cols-5 gap-1.5 sm:gap-2.5">
+                <button onclick="cycleZoom()" id="btnZoom" class="eye-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-bold flex flex-col sm:flex-row items-center justify-center gap-1 shadow-sm" title="切換棋盤放大倍率 (1x / 1.5x / 2x)">
+                    <svg class="w-4 h-4 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
+                    </svg>
+                    <span id="zoomBtnLabel">1.0x</span>
+                </button>
+
+                <button onclick="undoMove()" id="btnUndo" class="eye-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-medium flex flex-col sm:flex-row items-center justify-center gap-1 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
                     </svg>
                     <span>悔棋</span>
                 </button>
                 
-                <button onclick="showHint()" id="btnHint" class="eye-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 shadow-sm">
+                <button onclick="showHint()" id="btnHint" class="eye-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-medium flex flex-col sm:flex-row items-center justify-center gap-1 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
                     </svg>
                     <span>提示</span>
                 </button>
 
-                <button onclick="openRulesModal()" class="eye-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 shadow-sm">
+                <button onclick="openRulesModal()" class="eye-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-medium flex flex-col sm:flex-row items-center justify-center gap-1 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     <span>說明</span>
                 </button>
 
-                <button onclick="resetGame()" class="eye-btn-primary py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm">
+                <button onclick="resetGame()" class="eye-btn-primary py-3 px-1 rounded-xl text-xs sm:text-sm font-bold flex flex-col sm:flex-row items-center justify-center gap-1 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                     </svg>
@@ -313,13 +337,12 @@
         </div>
 
         <!-- 右側/下方：控制面板與對戰資訊 -->
-        <aside class="w-full max-w-[min(88vw,620px)] lg:w-88 xl:w-96 flex flex-col gap-3.5">
-            
-            <!-- 對戰雙方狀態卡片 -->
+        <aside class="w-full max-w-[98vw] sm:max-w-[min(86vw,650px)] lg:w-88 xl:w-96 flex flex-col gap-3">
+            <!-- 對局狀態卡片 -->
             <div class="eye-card rounded-2xl p-4">
                 <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">對局狀態</span>
-                    <span class="text-xs px-2.5 py-0.5 rounded-full eye-subcard font-medium">總步數：<strong id="desktopMoveCount">0</strong></span>
+                    <h2 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">對局狀態</h2>
+                    <span class="text-xs font-medium" style="color: var(--text-muted);">總手數：<strong id="desktopMoveCount" style="color: var(--text-main);">0</strong></span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
@@ -404,14 +427,14 @@
                 </div>
 
                 <!-- 3. 觸控防誤觸設定（對手機與平板極為實用） -->
-                <div class="pt-2 border-t" style="border-color: var(--border-color);">
+                <div class="pt-2 border-t flex flex-col gap-3" style="border-color: var(--border-color);">
                     <div class="flex items-center justify-between">
                         <div>
-                            <div class="text-xs font-bold">兩段式確認落子</div>
-                            <div class="text-[11px]" style="color: var(--text-muted);">點擊先顯示準星，再次點擊才落子（防手滑）</div>
+                            <div class="text-xs font-bold">兩段式確認落子（防手滑）</div>
+                            <div class="text-[11px]" style="color: var(--text-muted);">手指按住滑動可於上方偏移預覽，放開後確認落子</div>
                         </div>
-                        <button onclick="toggleConfirmMode()" id="btnConfirmToggle" role="switch" aria-checked="false" class="w-11 h-6 rounded-full transition-colors relative p-0.5 eye-subcard border">
-                            <span id="confirmToggleKnob" class="block w-4.5 h-4.5 w-[18px] h-[18px] rounded-full bg-gray-400 transition-transform transform translate-x-0"></span>
+                        <button onclick="toggleConfirmMode()" id="btnConfirmToggle" role="switch" aria-checked="false" class="w-11 h-6 rounded-full transition-colors relative p-0.5 eye-subcard border shrink-0">
+                            <span id="confirmToggleKnob" class="block w-[18px] h-[18px] rounded-full bg-gray-400 transition-transform transform translate-x-0"></span>
                         </button>
                     </div>
                 </div>
@@ -466,20 +489,16 @@
     <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="eye-card modal-animate max-w-md w-full rounded-3xl p-6 shadow-2xl">
             <div class="flex items-center justify-between mb-3">
-                <h3 class="text-lg font-bold">五子棋規則與護眼功能說明</h3>
+                <h3 class="text-lg font-bold">五子棋規則與手機放大操作說明</h3>
                 <button onclick="closeRulesModal()" class="p-1.5 rounded-lg eye-btn text-xs">✕</button>
             </div>
-            <div class="space-y-3 text-xs sm:text-sm leading-relaxed" style="color: var(--text-muted);">
-                <p><strong style="color: var(--text-main);">1. 基本規則：</strong>採用標準 15×15 棋盤，黑子先手、白子後手輪流落子。率先在橫、直、斜任一方向連成 <strong>5 顆或以上</strong>同色棋子者獲勝。</p>
-                <p><strong style="color: var(--text-main);">2. 觸控防誤觸設計：</strong>在手機或平板上，系統預設自動開啟「兩段式確認落子」— 第一次點擊顯示準星位置，再次點擊同一位置（或點擊下方確認鈕）即可落子。</p>
-                <p><strong style="color: var(--text-main);">3. AI 難度說明：</strong>
-                    <br>• <strong>入門</strong>：適合初學者練習基本連子與防守。
-                    <br>• <strong>進階</strong>：具備活三、衝四、雙活三與即時防守攔截能力。
-                    <br>• <strong>大師</strong>：採用 Minimax 演算法結合 Alpha-Beta 剪枝深度推演。
-                </p>
-                <p><strong style="color: var(--text-main);">4. 護眼模式：</strong>右上角可隨時切換「豆沙綠」、「暖木紋」與「低藍光暗夜」三種低眩光配色。</p>
+            <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed" style="color: var(--text-muted);">
+                <p><strong style="color: var(--text-main);">1. 手指偏移準星（不遮擋視線）：</strong>在手機或平板上按住棋盤滑動時，預覽準星會顯示在<strong>手指上方約 36px</strong> 處，讓您清楚看見交叉點；放開後點擊下方大型「確認落子」按鈕或再點一次該位置即可落子。</p>
+                <p><strong style="color: var(--text-main);">2. 棋盤放大與平移：</strong>點擊下方 <strong>「1.0x 放大鏡」</strong> 可快速切換 1.0x / 1.5x / 2.0x 局部放大，亦支援<strong>雙指捏合縮放</strong>；放大後可用單指拖曳移動棋盤視野。</p>
+                <p><strong style="color: var(--text-main);">3. 基本規則與 AI：</strong>15×15 標準棋盤，先連成 5 子者勝。支援入門、進階與大師（Minimax Alpha-Beta 剪枝）三種 AI 難度。</p>
+                <p><strong style="color: var(--text-main);">4. 三重護眼主題：</strong>右上角可切換豆沙綠、暖木紋與低藍光暗夜模式。</p>
             </div>
-            <button onclick="closeRulesModal()" class="w-full mt-5 eye-btn-primary py-2.5 rounded-xl text-sm font-bold">
+            <button onclick="closeRulesModal()" class="w-full mt-5 eye-btn-primary py-3 rounded-xl text-sm font-bold">
                 我知道了
             </button>
         </div>
@@ -511,12 +530,27 @@
         let soundEnabled = true;
         
         // 觸控防誤觸與提示狀態
-        // 偵測是否為觸控裝置，若是則預設開啟兩段式確認落子
         const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
         let confirmMoveMode = isTouchDevice; 
         let previewPos = null; // { row, col }
         let hoverPos = null;   // { row, col } (滑鼠懸停)
         let hintPos = null;    // { row, col } (AI 建議位置)
+
+        // 棋盤縮放與平移視口狀態 (Zoom & Pan)
+        let zoomScale = 1.0;
+        let panX = 0;
+        let panY = 0;
+        let canvasLogicalSize = 0;
+
+        // 觸控手勢追蹤變數
+        let isTouchingSingle = false;
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let panStartX = 0;
+        let panStartY = 0;
+        let hasDraggedPan = false;
+        let initialPinchDist = 0;
+        let initialPinchScale = 1.0;
 
         // 計時器與統計
         let blackSeconds = 0;
@@ -624,26 +658,101 @@
 
         /**
          * ==========================================
-         * 3. 棋盤高解析度繪製 (HiDPI Retina 支援)
+         * 3. 棋盤高解析度繪製與縮放視口管理
          * ==========================================
          */
         function resizeCanvas() {
             const rect = canvas.parentElement.getBoundingClientRect();
-            // 扣除容器內距
             const style = getComputedStyle(canvas.parentElement);
             const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
             const size = Math.floor(rect.width - padX);
-            
+            if (size <= 0) return;
+
+            canvasLogicalSize = size;
             const dpr = window.devicePixelRatio || 1;
             canvas.width = size * dpr;
             canvas.height = size * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            // 預留邊距繪製座標標籤 (A-O, 1-15)
-            padding = Math.max(22, size * 0.055);
+            // 手機版縮小外圍文字邊距，把更多空間留給棋格
+            padding = size < 420 ? Math.max(15, size * 0.042) : Math.max(22, size * 0.052);
             cellSize = (size - padding * 2) / (BOARD_SIZE - 1);
 
+            clampPan();
             drawBoard();
+        }
+
+        // 限制平移範圍，避免棋盤被拖出畫面外
+        function clampPan() {
+            if (zoomScale <= 1.0) {
+                zoomScale = 1.0;
+                panX = 0;
+                panY = 0;
+                return;
+            }
+            const maxPan = 0;
+            const minPan = canvasLogicalSize * (1 - zoomScale);
+            panX = Math.min(maxPan, Math.max(minPan, panX));
+            panY = Math.min(maxPan, Math.max(minPan, panY));
+        }
+
+        // 設定特定縮放倍率（以畫面中心或指定點為基準）
+        function setZoomLevel(newScale, focusX = canvasLogicalSize / 2, focusY = canvasLogicalSize / 2) {
+            const clampedScale = Math.min(2.4, Math.max(1.0, newScale));
+            if (clampedScale === 1.0) {
+                zoomScale = 1.0;
+                panX = 0;
+                panY = 0;
+            } else {
+                // 保持焦點在螢幕上的相對位置不變
+                const boardX = (focusX - panX) / zoomScale;
+                const boardY = (focusY - panY) / zoomScale;
+                zoomScale = clampedScale;
+                panX = focusX - boardX * zoomScale;
+                panY = focusY - boardY * zoomScale;
+                clampPan();
+            }
+            updateZoomUI();
+            drawBoard();
+        }
+
+        // 循環切換 1.0x -> 1.5x -> 2.0x -> 1.0x
+        function cycleZoom() {
+            let next = 1.0;
+            if (zoomScale < 1.3) next = 1.5;
+            else if (zoomScale < 1.8) next = 2.0;
+            else next = 1.0;
+
+            // 若有預選點或最後一手，優先以該位置為放大中心
+            let fx = canvasLogicalSize / 2;
+            let fy = canvasLogicalSize / 2;
+            const target = previewPos || (moveHistory.length > 0 ? moveHistory[moveHistory.length - 1] : null);
+            if (target && next > 1.0) {
+                fx = padding + target.col * cellSize;
+                fy = padding + target.row * cellSize;
+                zoomScale = next;
+                panX = canvasLogicalSize / 2 - fx * zoomScale;
+                panY = canvasLogicalSize / 2 - fy * zoomScale;
+                clampPan();
+                updateZoomUI();
+                drawBoard();
+            } else {
+                setZoomLevel(next);
+            }
+            playTickSound();
+        }
+
+        function updateZoomUI() {
+            const label = `${zoomScale.toFixed(1)}x`;
+            document.getElementById('zoomBtnLabel').textContent = label;
+            const badge = document.getElementById('zoomBadge');
+            if (zoomScale > 1.02) {
+                badge.classList.remove('hidden');
+                document.getElementById('zoomBadgeText').textContent = `放大 ${label} (單指拖曳)`;
+                document.getElementById('btnZoom').classList.add('eye-btn-primary');
+            } else {
+                badge.classList.add('hidden');
+                document.getElementById('btnZoom').classList.remove('eye-btn-primary');
+            }
         }
 
         function getCssVar(name) {
@@ -652,10 +761,13 @@
 
         function drawBoard() {
             const dpr = window.devicePixelRatio || 1;
-            const size = canvas.width / dpr;
+            const size = canvasLogicalSize;
             if (size <= 0) return;
 
+            // 重置變換矩陣並套用縮放與平移
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, size, size);
+            ctx.setTransform(dpr * zoomScale, 0, 0, dpr * zoomScale, panX * dpr, panY * dpr);
 
             const lineColor = getCssVar('--board-line');
             const coordColor = getCssVar('--board-coord');
@@ -805,15 +917,27 @@
                     const py = padding + previewPos.row * cellSize;
 
                     // 半透明棋子
-                    drawStone(previewPos.row, previewPos.col, currentPlayer, stoneRadius, 0.65);
+                    drawStone(previewPos.row, previewPos.col, currentPlayer, stoneRadius, 0.72);
 
-                    // 高對比瞄準十字準星
+                    // 高對比瞄準外環與十字準星線
                     ctx.save();
                     ctx.strokeStyle = accentColor;
-                    ctx.lineWidth = 2.5;
-                    const rOuter = stoneRadius * 1.15;
+                    ctx.lineWidth = 2.5 / Math.sqrt(zoomScale);
+                    const rOuter = stoneRadius * 1.22;
                     ctx.beginPath();
                     ctx.arc(px, py, rOuter, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    // 十字延伸輔助線，方便對齊橫縱線
+                    ctx.beginPath();
+                    ctx.moveTo(px - rOuter * 1.35, py);
+                    ctx.lineTo(px - rOuter * 0.85, py);
+                    ctx.moveTo(px + rOuter * 0.85, py);
+                    ctx.lineTo(px + rOuter * 1.35, py);
+                    ctx.moveTo(px, py - rOuter * 1.35);
+                    ctx.lineTo(px, py - rOuter * 0.85);
+                    ctx.moveTo(px, py + rOuter * 0.85);
+                    ctx.lineTo(px, py + rOuter * 1.35);
                     ctx.stroke();
                     ctx.restore();
                 }
@@ -875,23 +999,27 @@
 
         /**
          * ==========================================
-         * 4. 棋盤互動與觸控防誤觸邏輯
+         * 4. 棋盤互動、雙指縮放與手指偏移準星邏輯
          * ==========================================
          */
-        function getGridCoordFromEvent(clientX, clientY) {
+        function getGridCoordFromEvent(clientX, clientY, offsetY = 0) {
             const rect = canvas.getBoundingClientRect();
-            const x = clientX - rect.left;
-            const y = clientY - rect.top;
+            // 螢幕座標 (含手指向上偏移量 offsetY)
+            const screenX = clientX - rect.left;
+            const screenY = (clientY + offsetY) - rect.top;
 
-            const col = Math.round((x - padding) / cellSize);
-            const row = Math.round((y - padding) / cellSize);
+            // 轉換為棋盤邏輯座標（逆向扣除平移與縮放）
+            const boardX = (screenX - panX) / zoomScale;
+            const boardY = (screenY - panY) / zoomScale;
+
+            const col = Math.round((boardX - padding) / cellSize);
+            const row = Math.round((boardY - padding) / cellSize);
 
             if (row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE) {
-                // 檢查點擊距離是否足夠靠近交叉點 (容許半徑 0.48 格)
                 const targetX = padding + col * cellSize;
                 const targetY = padding + row * cellSize;
-                const dist = Math.hypot(x - targetX, y - targetY);
-                if (dist <= cellSize * 0.52) {
+                const dist = Math.hypot(boardX - targetX, boardY - targetY);
+                if (dist <= cellSize * 0.58) {
                     return { row, col };
                 }
             }
@@ -904,12 +1032,24 @@
             return `${letter}${num}`;
         }
 
+        // 更新預選準星位置與底部大型確認按鈕
+        function setPreviewPosition(coord, playSound = true) {
+            if (!coord || board[coord.row][coord.col] !== EMPTY) return;
+            if (!previewPos || previewPos.row !== coord.row || previewPos.col !== coord.col) {
+                previewPos = coord;
+                if (playSound) playTickSound();
+                document.getElementById('previewCoordText').textContent = `預選位置：${formatCoord(coord.row, coord.col)}`;
+                document.getElementById('touchConfirmBar').classList.remove('hidden');
+                drawBoard();
+            }
+        }
+
         // 滑鼠移動預覽
         canvas.addEventListener('mousemove', (e) => {
             if (gameOver || isAiThinking || confirmMoveMode) return;
             if (gameMode === 'pve' && currentPlayer !== playerColor) return;
 
-            const coord = getGridCoordFromEvent(e.clientX, e.clientY);
+            const coord = getGridCoordFromEvent(e.clientX, e.clientY, 0);
             if (!coord && hoverPos) {
                 hoverPos = null;
                 drawBoard();
@@ -924,44 +1064,138 @@
             drawBoard();
         });
 
-        // 統一處理點擊與觸控落子
-        function handleBoardTap(clientX, clientY) {
+        // 桌機滑鼠滾輪支援縮放
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const fx = e.clientX - rect.left;
+            const fy = e.clientY - rect.top;
+            const delta = e.deltaY < 0 ? 0.25 : -0.25;
+            setZoomLevel(zoomScale + delta, fx, fy);
+        }, { passive: false });
+
+        // 統一處理滑鼠點擊落子
+        canvas.addEventListener('click', (e) => {
+            // 若剛完成觸控事件則略過合成的 click
+            if (isTouchDevice && e.pointerType === 'touch') return;
             if (gameOver || isAiThinking) return;
             if (gameMode === 'pve' && currentPlayer !== playerColor) return;
 
-            const coord = getGridCoordFromEvent(clientX, clientY);
-            if (!coord) return;
-            if (board[coord.row][coord.col] !== EMPTY) return;
+            const coord = getGridCoordFromEvent(e.clientX, e.clientY, 0);
+            if (!coord || board[coord.row][coord.col] !== EMPTY) return;
 
-            // 若開啟兩段式確認落子模式
             if (confirmMoveMode) {
                 if (previewPos && previewPos.row === coord.row && previewPos.col === coord.col) {
-                    // 第二次點擊同一位置 -> 正式落子
                     confirmPreviewMove();
                 } else {
-                    // 第一次點擊 -> 顯示準星預覽
-                    previewPos = coord;
-                    playTickSound();
-                    document.getElementById('previewCoordText').textContent = `預選位置: ${formatCoord(coord.row, coord.col)}`;
-                    document.getElementById('touchConfirmBar').classList.remove('hidden');
-                    drawBoard();
+                    setPreviewPosition(coord, true);
                 }
             } else {
-                // 直接落子模式
                 executeMove(coord.row, coord.col);
             }
-        }
-
-        canvas.addEventListener('click', (e) => {
-            handleBoardTap(e.clientX, e.clientY);
         });
 
-        // 觸控事件支援（防止捲動干擾並即時響應）
+        // 手機與平板觸控事件：支援單指偏移準星滑動選點、放大後單指平移、雙指縮放
         canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
             if (e.touches.length === 1) {
-                e.preventDefault(); // 阻止觸控產生延遲或雙擊縮放
-                const touch = e.touches[0];
-                handleBoardTap(touch.clientX, touch.clientY);
+                const t = e.touches[0];
+                isTouchingSingle = true;
+                hasDraggedPan = false;
+                touchStartX = t.clientX;
+                touchStartY = t.clientY;
+                panStartX = panX;
+                panStartY = panY;
+
+                // 若在未放大 (1.0x) 且為玩家回合時，立即以手指上方 36px 偏移顯示準星
+                if (!gameOver && !isAiThinking && !(gameMode === 'pve' && currentPlayer !== playerColor)) {
+                    if (zoomScale <= 1.02 && confirmMoveMode) {
+                        const offsetCoord = getGridCoordFromEvent(t.clientX, t.clientY, -36);
+                        if (offsetCoord && board[offsetCoord.row][offsetCoord.col] === EMPTY) {
+                            // 若點擊位置正好是已預選點，標記等待放開確認
+                            setPreviewPosition(offsetCoord, true);
+                        }
+                    }
+                }
+            } else if (e.touches.length === 2) {
+                // 雙指捏合縮放初始化
+                isTouchingSingle = false;
+                const t1 = e.touches[0];
+                const t2 = e.touches[1];
+                initialPinchDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                initialPinchScale = zoomScale;
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (e.touches.length === 1 && isTouchingSingle) {
+                const t = e.touches[0];
+                const dx = t.clientX - touchStartX;
+                const dy = t.clientY - touchStartY;
+
+                if (zoomScale > 1.02) {
+                    // 放大狀態下，單指滑動為平移棋盤視野
+                    if (Math.hypot(dx, dy) > 6) {
+                        hasDraggedPan = true;
+                        panX = panStartX + dx;
+                        panY = panStartY + dy;
+                        clampPan();
+                        drawBoard();
+                    }
+                } else if (confirmMoveMode && !gameOver && !isAiThinking && !(gameMode === 'pve' && currentPlayer !== playerColor)) {
+                    // 1.0x 狀態下，手指按住滑動會即時移動上方 36px 的準星，完全不被手指遮住！
+                    if (Math.hypot(dx, dy) > 4) {
+                        hasDraggedPan = true;
+                    }
+                    const offsetCoord = getGridCoordFromEvent(t.clientX, t.clientY, -36);
+                    if (offsetCoord && board[offsetCoord.row][offsetCoord.col] === EMPTY) {
+                        setPreviewPosition(offsetCoord, true);
+                    }
+                }
+            } else if (e.touches.length === 2) {
+                // 執行雙指縮放
+                const t1 = e.touches[0];
+                const t2 = e.touches[1];
+                const currentDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                if (initialPinchDist > 10) {
+                    const rect = canvas.getBoundingClientRect();
+                    const midX = ((t1.clientX + t2.clientX) / 2) - rect.left;
+                    const midY = ((t1.clientY + t2.clientY) / 2) - rect.top;
+                    const targetScale = initialPinchScale * (currentDist / initialPinchDist);
+                    setZoomLevel(targetScale, midX, midY);
+                }
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (e.touches.length === 0 && isTouchingSingle) {
+                isTouchingSingle = false;
+                if (gameOver || isAiThinking) return;
+                if (gameMode === 'pve' && currentPlayer !== playerColor) return;
+
+                // 若在放大模式下輕點（未拖曳），則進行精準選點或確認落子
+                if (zoomScale > 1.02 && !hasDraggedPan) {
+                    const coord = getGridCoordFromEvent(touchStartX, touchStartY, 0);
+                    if (coord && board[coord.row][coord.col] === EMPTY) {
+                        if (confirmMoveMode) {
+                            if (previewPos && previewPos.row === coord.row && previewPos.col === coord.col) {
+                                confirmPreviewMove();
+                            } else {
+                                setPreviewPosition(coord, true);
+                            }
+                        } else {
+                            executeMove(coord.row, coord.col);
+                        }
+                    }
+                } else if (!confirmMoveMode && !hasDraggedPan) {
+                    // 若關閉了兩段式確認，單點直接落子
+                    const coord = getGridCoordFromEvent(touchStartX, touchStartY, 0);
+                    if (coord && board[coord.row][coord.col] === EMPTY) {
+                        executeMove(coord.row, coord.col);
+                    }
+                }
             }
         }, { passive: false });
 
