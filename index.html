@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>五子棋 · 護眼對弈室 (Gomoku Eye-Care Edition)</title>
+    <title>棋藝 · 護眼對弈室 (五子棋 & 圍棋)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -214,8 +214,8 @@
                 </svg>
             </div>
             <div>
-                <h1 class="text-base sm:text-xl font-bold tracking-tight leading-tight">五子棋 · 護眼對弈室</h1>
-                <p class="text-xs opacity-75 hidden sm:block" style="color: var(--text-muted);">15×15 標準規則 · 智慧 AI · 觸控放大防誤觸</p>
+                <h1 class="text-base sm:text-xl font-bold tracking-tight leading-tight">棋藝 · 護眼對弈室</h1>
+                <p class="text-xs opacity-75 hidden sm:block" style="color: var(--text-muted);">五子棋 · 圍棋 (9/13/19路) · 智慧 AI · 觸控放大防誤觸</p>
             </div>
         </div>
 
@@ -259,45 +259,43 @@
             <div class="w-full max-w-[98vw] sm:max-w-[min(86vw,650px)] lg:hidden mb-1.5 flex items-center justify-between px-3 py-2 rounded-xl eye-card text-xs sm:text-sm">
                 <div class="flex items-center gap-2 font-bold" id="mobileTurnIndicator">
                     <span class="w-3.5 h-3.5 rounded-full stone-icon-black inline-block"></span>
-                    <span>黑子回合 (先手)</span>
+                    <span>黑子回合</span>
                 </div>
-                <div class="flex items-center gap-2.5" style="color: var(--text-muted);">
+                <div class="flex items-center gap-2.5 text-xs" style="color: var(--text-muted);">
                     <span>第 <strong id="mobileMoveCount" style="color: var(--text-main);">0</strong> 手</span>
+                    <span>·</span>
                     <span id="mobileTimer" class="font-mono">00:00</span>
                 </div>
             </div>
 
-            <!-- 棋盤畫布容器 -->
-            <div class="board-wrapper rounded-xl sm:rounded-2xl p-0.5 sm:p-2 flex items-center justify-center">
+            <!-- 棋盤外框與畫布 -->
+            <div class="board-wrapper rounded-2xl sm:rounded-3xl p-1 sm:p-3 flex items-center justify-center">
                 <canvas id="gomokuCanvas"></canvas>
 
-                <!-- 右上角放大倍率指示標籤（當放大 > 1x 時顯示） -->
-                <div id="zoomBadge" class="hidden absolute top-2.5 right-2.5 eye-card px-2.5 py-1 rounded-full text-xs font-bold shadow-md flex items-center gap-1.5 z-10">
-                    <span id="zoomBadgeText">1.5x</span>
-                    <button onclick="setZoomLevel(1)" class="underline opacity-80 hover:opacity-100 ml-1">重設</button>
+                <!-- 放大狀態浮動指示膠囊 -->
+                <div id="zoomBadge" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md backdrop-blur-xs flex items-center gap-1.5" style="background-color: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color);">
+                    <span id="zoomBadgeText">放大 1.5x (單指拖曳)</span>
+                    <button onclick="setZoomLevel(1.0)" class="ml-1 underline text-[11px]" style="color: var(--accent-primary);">還原</button>
                 </div>
             </div>
 
-            <!-- 專屬大型拇指「確認落子」動作列（預選位置時展開，極大化點擊區域） -->
-            <div id="touchConfirmBar" class="hidden w-full max-w-[98vw] sm:max-w-[min(86vw,650px)] lg:max-w-[min(82vh,670px)] mt-2.5 eye-card p-2 rounded-2xl border-2 flex items-center justify-between gap-2 shadow-lg" style="border-color: var(--accent-primary);">
+            <!-- 兩段式確認落子專用：超大拇指確認按鈕條（預選位置時彈出） -->
+            <div id="touchConfirmBar" class="hidden w-full max-w-[98vw] sm:max-w-[min(86vw,650px)] lg:max-w-[min(82vh,670px)] mt-2.5 p-2 rounded-2xl eye-card border-2 flex items-center justify-between gap-2 shadow-lg" style="border-color: var(--accent-primary);">
                 <div class="flex items-center gap-2 pl-2">
                     <span class="w-2.5 h-2.5 rounded-full animate-ping" style="background-color: var(--accent-primary);"></span>
-                    <span class="text-xs sm:text-sm font-bold" id="previewCoordText">預選：H8</span>
+                    <span id="previewCoordText" class="text-xs sm:text-sm font-bold">預選位置：H8</span>
                 </div>
-                <div class="flex items-center gap-2 flex-1 justify-end">
-                    <button onclick="cancelPreviewMove()" class="eye-btn py-3 px-3.5 rounded-xl text-xs sm:text-sm font-medium">
+                <div class="flex items-center gap-2">
+                    <button onclick="cancelPreviewMove()" class="eye-btn py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-medium">
                         取消
                     </button>
-                    <button onclick="confirmPreviewMove()" class="eye-btn-primary py-3 px-5 sm:px-6 rounded-xl text-sm sm:text-base font-bold shadow-md flex items-center gap-1.5">
-                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span>確認落子</span>
+                    <button onclick="confirmPreviewMove()" class="eye-btn-primary py-2.5 px-5 rounded-xl text-sm sm:text-base font-bold shadow-md flex items-center gap-1.5">
+                        <span>✓ 確認落子</span>
                     </button>
                 </div>
             </div>
 
-            <!-- 棋盤下方大型觸控快捷操作列（5大按鈕：放大鏡、悔棋、提示、說明、新局） -->
+            <!-- 棋盤下方大型觸控快捷操作列（5大按鈕：放大鏡、悔棋、虛手/提示、說明、新局） -->
             <div class="w-full max-w-[98vw] sm:max-w-[min(86vw,650px)] lg:max-w-[min(82vh,670px)] mt-2.5 grid grid-cols-5 gap-1.5 sm:gap-2.5">
                 <button onclick="cycleZoom()" id="btnZoom" class="eye-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-bold flex flex-col sm:flex-row items-center justify-center gap-1 shadow-sm" title="切換棋盤放大倍率 (1x / 1.5x / 2x)">
                     <svg class="w-4 h-4 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -313,11 +311,14 @@
                     <span>悔棋</span>
                 </button>
                 
-                <button onclick="showHint()" id="btnHint" class="eye-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-medium flex flex-col sm:flex-row items-center justify-center gap-1 shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <button onclick="handleThirdActionBtn()" id="btnThirdAction" class="eye-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-medium flex flex-col sm:flex-row items-center justify-center gap-1 shadow-sm">
+                    <svg id="iconHint" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
                     </svg>
-                    <span>提示</span>
+                    <svg id="iconPass" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
+                    </svg>
+                    <span id="thirdActionLabel">提示</span>
                 </button>
 
                 <button onclick="openRulesModal()" class="eye-btn py-3 px-1 rounded-xl text-xs sm:text-sm font-medium flex flex-col sm:flex-row items-center justify-center gap-1 shadow-sm">
@@ -353,7 +354,7 @@
                             <span class="font-bold text-sm truncate" id="labelBlackPlayer">玩家 (黑子)</span>
                         </div>
                         <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
-                            <span>先手</span>
+                            <span id="blackSubInfo">先手</span>
                             <span id="timerBlack" class="font-mono font-medium text-sm" style="color: var(--text-main);">00:00</span>
                         </div>
                     </div>
@@ -365,10 +366,17 @@
                             <span class="font-bold text-sm truncate" id="labelWhitePlayer">電腦 AI (白子)</span>
                         </div>
                         <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
-                            <span>後手</span>
+                            <span id="whiteSubInfo">後手</span>
                             <span id="timerWhite" class="font-mono font-medium text-sm" style="color: var(--text-main);">00:00</span>
                         </div>
                     </div>
+                </div>
+
+                <!-- 圍棋專屬提子與形勢列（僅在圍棋模式顯示） -->
+                <div id="goStatsBar" class="hidden mt-2.5 pt-2.5 border-t flex items-center justify-between text-xs" style="border-color: var(--border-color); color: var(--text-muted);">
+                    <span>黑提白：<strong id="blackCaptures" style="color: var(--text-main);">0</strong> 子</span>
+                    <button onclick="scoreGoGame()" class="underline font-bold" style="color: var(--accent-primary);">立即點目結算</button>
+                    <span>白提黑：<strong id="whiteCaptures" style="color: var(--text-main);">0</strong> 子</span>
                 </div>
 
                 <!-- 系統訊息提示條 -->
@@ -380,6 +388,35 @@
             <!-- 對戰模式與難度設定卡片 -->
             <div class="eye-card rounded-2xl p-4 flex flex-col gap-3.5">
                 <h2 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">對弈設定</h2>
+
+                <!-- 0. 棋種切換：五子棋 vs 圍棋 -->
+                <div>
+                    <label class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">棋種模式</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setGameType('gomoku')" id="type-gomoku" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition-all eye-btn-primary">
+                            ⚫ 五子棋 (15路)
+                        </button>
+                        <button onclick="setGameType('go')" id="type-go" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition-all eye-btn">
+                            ⚪ 圍棋 (Go)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 圍棋路數選擇（僅在圍棋模式顯示） -->
+                <div id="goBoardSizeGroup" class="hidden">
+                    <label class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">圍棋棋盤路數</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button onclick="setGoBoardSize(9)" id="gosize-9" class="py-2 px-2 rounded-xl text-xs font-medium border transition-all eye-btn-primary">
+                            9×9 入門
+                        </button>
+                        <button onclick="setGoBoardSize(13)" id="gosize-13" class="py-2 px-2 rounded-xl text-xs font-medium border transition-all eye-btn">
+                            13×13 中盤
+                        </button>
+                        <button onclick="setGoBoardSize(19)" id="gosize-19" class="py-2 px-2 rounded-xl text-xs font-medium border transition-all eye-btn">
+                            19×19 標準
+                        </button>
+                    </div>
+                </div>
 
                 <!-- 1. 對戰模式 -->
                 <div>
@@ -487,16 +524,16 @@
 
     <!-- 規則與操作說明彈窗 -->
     <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="eye-card modal-animate max-w-md w-full rounded-3xl p-6 shadow-2xl">
+        <div class="eye-card modal-animate max-w-md w-full rounded-3xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-3">
-                <h3 class="text-lg font-bold">五子棋規則與手機放大操作說明</h3>
+                <h3 class="text-lg font-bold">棋藝規則與手機放大操作說明</h3>
                 <button onclick="closeRulesModal()" class="p-1.5 rounded-lg eye-btn text-xs">✕</button>
             </div>
             <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed" style="color: var(--text-muted);">
                 <p><strong style="color: var(--text-main);">1. 手指偏移準星（不遮擋視線）：</strong>在手機或平板上按住棋盤滑動時，預覽準星會顯示在<strong>手指上方約 36px</strong> 處，讓您清楚看見交叉點；放開後點擊下方大型「確認落子」按鈕或再點一次該位置即可落子。</p>
-                <p><strong style="color: var(--text-main);">2. 棋盤放大與平移：</strong>點擊下方 <strong>「1.0x 放大鏡」</strong> 可快速切換 1.0x / 1.5x / 2.0x 局部放大，亦支援<strong>雙指捏合縮放</strong>；放大後可用單指拖曳移動棋盤視野。</p>
-                <p><strong style="color: var(--text-main);">3. 基本規則與 AI：</strong>15×15 標準棋盤，先連成 5 子者勝。支援入門、進階與大師（Minimax Alpha-Beta 剪枝）三種 AI 難度。</p>
-                <p><strong style="color: var(--text-main);">4. 三重護眼主題：</strong>右上角可切換豆沙綠、暖木紋與低藍光暗夜模式。</p>
+                <p><strong style="color: var(--text-main);">2. 棋盤放大與平移：</strong>點擊下方 <strong>「1.0x 放大鏡」</strong> 可快速切換 1.0x / 1.5x / 2.0x 局部放大，亦支援<strong>雙指捏合縮放</strong>；放大後可用單指拖曳移動棋盤視野（19路圍棋強烈建議開啟 1.5x~2.0x）。</p>
+                <p><strong style="color: var(--text-main);">3. 五子棋規則：</strong>15×15 標準棋盤，先連成 5 子者勝。支援入門、進階與大師三種 AI 難度。</p>
+                <p><strong style="color: var(--text-main);">4. 圍棋規則 (9×9 / 13×13 / 19×19)：</strong>支援自動提子（吃掉無氣棋串）、禁著點（禁止自殺）、打劫（Ko）限制與虛手（Pass）。雙方連續虛手或點擊「立即點目結算」後，採中國數子法（子空皆地，白方貼 6.5 目）自動判定勝負。</p>
             </div>
             <button onclick="closeRulesModal()" class="w-full mt-5 eye-btn-primary py-3 rounded-xl text-sm font-bold">
                 我知道了
@@ -510,17 +547,26 @@
          * 1. 核心遊戲狀態與常數定義
          * ==========================================
          */
-        const BOARD_SIZE = 15;
+        let gameType = 'gomoku'; // 'gomoku' | 'go'
+        let goBoardSize = 9;     // 9 | 13 | 19
+        let BOARD_SIZE = 15;
         const EMPTY = 0;
         const BLACK = 1;
         const WHITE = 2;
 
         // 遊戲狀態
         let board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
-        let moveHistory = []; // { row, col, player }
+        let moveHistory = []; // Gomoku: { row, col, player } | Go: { row, col, player, isPass, capturedStones, prevBoardHash, prevBlackCaptures, prevWhiteCaptures }
         let currentPlayer = BLACK;
         let gameOver = false;
-        let winningLine = []; // [{ row, col }, ...]
+        let winningLine = []; // 五子棋連線
+
+        // 圍棋專屬狀態
+        let blackCaptures = 0; // 黑方提掉的白子數
+        let whiteCaptures = 0; // 白方提掉的黑子數
+        let consecutivePasses = 0;
+        let boardHistoryHashes = []; // 用於打劫 (Ko) 判定
+        let territoryMap = null; // 終局點目地盤標記 (null | 2D array: 1=黑地, 2=白地, 0=公氣)
         
         // 設定狀態
         let gameMode = 'pve'; // 'pve' | 'pvp'
@@ -528,15 +574,15 @@
         let playerColor = BLACK; // PvE 中玩家執黑或執白
         let isAiThinking = false;
         let soundEnabled = true;
-        
-        // 觸控防誤觸與提示狀態
-        const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-        let confirmMoveMode = isTouchDevice; 
-        let previewPos = null; // { row, col }
-        let hoverPos = null;   // { row, col } (滑鼠懸停)
-        let hintPos = null;    // { row, col } (AI 建議位置)
 
-        // 棋盤縮放與平移視口狀態 (Zoom & Pan)
+        // 觸控與兩段式確認狀態（行動裝置預設開啟防誤觸）
+        const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        let confirmMoveMode = isTouchDevice;
+        let previewPos = null; // { row, col }
+        let hoverPos = null;   // { row, col }
+        let hintPos = null;    // { row, col }
+
+        // 棋盤縮放與平移視口狀態
         let zoomScale = 1.0;
         let panX = 0;
         let panY = 0;
@@ -544,29 +590,29 @@
 
         // 觸控手勢追蹤變數
         let isTouchingSingle = false;
+        let hasDraggedPan = false;
         let touchStartX = 0;
         let touchStartY = 0;
         let panStartX = 0;
         let panStartY = 0;
-        let hasDraggedPan = false;
         let initialPinchDist = 0;
         let initialPinchScale = 1.0;
 
-        // 計時器與統計
+        // 計時與統計
         let blackSeconds = 0;
         let whiteSeconds = 0;
         let timerInterval = null;
         let stats = { blackWins: 0, whiteWins: 0, draws: 0 };
 
-        // Canvas 變數
+        // Canvas 元素與尺寸快取
         const canvas = document.getElementById('gomokuCanvas');
         const ctx = canvas.getContext('2d');
-        let cellSize = 0;
-        let padding = 0;
+        let padding = 28;
+        let cellSize = 36;
 
         /**
          * ==========================================
-         * 2. Web Audio API 音效合成器 (無外部音檔)
+         * 2. Web Audio 合成音效系統 (無外部檔案依賴)
          * ==========================================
          */
         let audioCtx = null;
@@ -574,9 +620,7 @@
         function initAudio() {
             if (!audioCtx) {
                 const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (AudioContext) {
-                    audioCtx = new AudioContext();
-                }
+                if (AudioContext) audioCtx = new AudioContext();
             }
             if (audioCtx && audioCtx.state === 'suspended') {
                 audioCtx.resume();
@@ -803,30 +847,42 @@
                 (BOARD_SIZE - 1) * cellSize
             );
 
-            // 3. 繪製座標文字 (A-O 與 1-15)
+            // 3. 繪製座標文字 (A-T，圍棋慣例跳過 I) 與 1-N
             ctx.fillStyle = coordColor;
-            const fontSize = Math.max(9, Math.min(12, cellSize * 0.34));
+            const fontSize = Math.max(8, Math.min(12, cellSize * 0.36));
             ctx.font = `500 ${fontSize}px "Noto Sans TC", sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
+            const goLetters = "ABCDEFGHJKLMNOPQRST";
             for (let i = 0; i < BOARD_SIZE; i++) {
                 const pos = padding + i * cellSize;
-                const letter = String.fromCharCode(65 + i); // A ~ O
-                const number = (BOARD_SIZE - i).toString(); // 15 ~ 1
+                const letter = gameType === 'go' ? goLetters[i] : String.fromCharCode(65 + i);
+                const number = (BOARD_SIZE - i).toString();
 
                 // 上下字母
                 ctx.fillText(letter, pos, padding * 0.45);
-                // 左右數字
+                // 左側數字
                 ctx.fillText(number, padding * 0.45, pos);
             }
 
-            // 4. 繪製天元與四星位 (3,3), (3,11), (7,7), (11,3), (11,11)
-            const starPoints = [
-                [3, 3], [3, 11], [7, 7], [11, 3], [11, 11]
-            ];
+            // 4. 繪製天元與星位 (依據棋盤尺寸動態調整)
+            let starPoints = [];
+            if (BOARD_SIZE === 15) {
+                starPoints = [[3, 3], [3, 11], [7, 7], [11, 3], [11, 11]];
+            } else if (BOARD_SIZE === 9) {
+                starPoints = [[2, 2], [2, 6], [4, 4], [6, 2], [6, 6]];
+            } else if (BOARD_SIZE === 13) {
+                starPoints = [[3, 3], [3, 9], [6, 6], [9, 3], [9, 9]];
+            } else if (BOARD_SIZE === 19) {
+                starPoints = [
+                    [3, 3], [3, 9], [3, 15],
+                    [9, 3], [9, 9], [9, 15],
+                    [15, 3], [15, 9], [15, 15]
+                ];
+            }
             ctx.fillStyle = lineColor;
-            const starRadius = Math.max(2.5, cellSize * 0.11);
+            const starRadius = Math.max(2.2, cellSize * 0.11);
             starPoints.forEach(([r, c]) => {
                 const x = padding + c * cellSize;
                 const y = padding + r * cellSize;
@@ -836,7 +892,7 @@
             });
 
             // 5. 繪製所有已落下的棋子
-            const stoneRadius = cellSize * 0.43;
+            const stoneRadius = cellSize * 0.44;
             for (let r = 0; r < BOARD_SIZE; r++) {
                 for (let c = 0; c < BOARD_SIZE; c++) {
                     if (board[r][c] !== EMPTY) {
@@ -845,16 +901,44 @@
                 }
             }
 
-            // 6. 標示最後一手位置
+            // 5.5 圍棋終局點目地盤標示
+            if (gameType === 'go' && territoryMap) {
+                const markSize = Math.max(4, cellSize * 0.28);
+                for (let r = 0; r < BOARD_SIZE; r++) {
+                    for (let c = 0; c < BOARD_SIZE; c++) {
+                        if (board[r][c] === EMPTY && territoryMap[r][c] !== EMPTY) {
+                            const tx = padding + c * cellSize;
+                            const ty = padding + r * cellSize;
+                            ctx.save();
+                            if (territoryMap[r][c] === BLACK) {
+                                ctx.fillStyle = 'rgba(20, 24, 28, 0.78)';
+                            } else {
+                                ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+                                ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+                                ctx.lineWidth = 1;
+                            }
+                            ctx.fillRect(tx - markSize / 2, ty - markSize / 2, markSize, markSize);
+                            if (territoryMap[r][c] === WHITE) {
+                                ctx.strokeRect(tx - markSize / 2, ty - markSize / 2, markSize, markSize);
+                            }
+                            ctx.restore();
+                        }
+                    }
+                }
+            }
+
+            // 6. 標示最後一手位置 (排除虛手 Pass)
             if (moveHistory.length > 0) {
                 const last = moveHistory[moveHistory.length - 1];
-                const lx = padding + last.col * cellSize;
-                const ly = padding + last.row * cellSize;
+                if (!last.isPass && last.row >= 0 && last.col >= 0) {
+                    const lx = padding + last.col * cellSize;
+                    const ly = padding + last.row * cellSize;
 
-                ctx.fillStyle = '#E63946';
-                ctx.beginPath();
-                ctx.arc(lx, ly, Math.max(3, cellSize * 0.12), 0, Math.PI * 2);
-                ctx.fill();
+                    ctx.fillStyle = '#E63946';
+                    ctx.beginPath();
+                    ctx.arc(lx, ly, Math.max(2.8, cellSize * 0.13), 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
 
             // 7. 繪製勝利五子連線高亮特效
@@ -1027,7 +1111,8 @@
         }
 
         function formatCoord(row, col) {
-            const letter = String.fromCharCode(65 + col);
+            const goLetters = "ABCDEFGHJKLMNOPQRST";
+            const letter = gameType === 'go' ? goLetters[col] : String.fromCharCode(65 + col);
             const num = BOARD_SIZE - row;
             return `${letter}${num}`;
         }
@@ -1214,13 +1299,147 @@
 
         /**
          * ==========================================
-         * 5. 落子執行、勝負判定與狀態更新
+         * 5. 落子執行、勝負判定與狀態更新 (五子棋 & 圍棋)
          * ==========================================
          */
+        function serializeBoard(b) {
+            return b.map(row => row.join('')).join('|');
+        }
+
+        // 圍棋核心：BFS 取得相連棋串與其「氣」(liberties) 數量
+        function getGroupAndLiberties(b, startRow, startCol) {
+            const color = b[startRow][startCol];
+            const visited = new Set();
+            const liberties = new Set();
+            const stones = [];
+            const queue = [[startRow, startCol]];
+            visited.add(`${startRow},${startCol}`);
+
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            while (queue.length > 0) {
+                const [r, c] = queue.shift();
+                stones.push({ row: r, col: c });
+
+                for (const [dr, dc] of dirs) {
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+                        if (b[nr][nc] === EMPTY) {
+                            liberties.add(`${nr},${nc}`);
+                        } else if (b[nr][nc] === color && !visited.has(`${nr},${nc}`)) {
+                            visited.add(`${nr},${nc}`);
+                            queue.push([nr, nc]);
+                        }
+                    }
+                }
+            }
+
+            return { stones, liberties: liberties.size };
+        }
+
+        // 模擬圍棋落子，驗證是否合法（回傳 { valid, reason, newBoard, captured, newHash }）
+        function simulateGoMove(b, row, col, color) {
+            if (b[row][col] !== EMPTY) {
+                return { valid: false, reason: '此處已有棋子' };
+            }
+
+            const tempBoard = b.map(r => [...r]);
+            tempBoard[row][col] = color;
+            const oppColor = color === BLACK ? WHITE : BLACK;
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            let captured = [];
+
+            // 1. 檢查相鄰敵方棋串是否無氣（提子）
+            const checkedGroups = new Set();
+            for (const [dr, dc] of dirs) {
+                const nr = row + dr;
+                const nc = col + dc;
+                if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && tempBoard[nr][nc] === oppColor) {
+                    const key = `${nr},${nc}`;
+                    if (!checkedGroups.has(key)) {
+                        const group = getGroupAndLiberties(tempBoard, nr, nc);
+                        group.stones.forEach(s => checkedGroups.add(`${s.row},${s.col}`));
+                        if (group.liberties === 0) {
+                            captured = captured.concat(group.stones);
+                        }
+                    }
+                }
+            }
+
+            // 移除被提掉的敵方棋子
+            for (const s of captured) {
+                tempBoard[s.row][s.col] = EMPTY;
+            }
+
+            // 2. 檢查自身棋串是否有氣（禁著點/自殺手判定）
+            const selfGroup = getGroupAndLiberties(tempBoard, row, col);
+            if (selfGroup.liberties === 0) {
+                return { valid: false, reason: '禁著點：此手無氣且無法提子' };
+            }
+
+            // 3. 打劫 (Ko) 判定：不可立即恢復到上一手的全局盤面
+            const newHash = serializeBoard(tempBoard);
+            if (boardHistoryHashes.length >= 2 && newHash === boardHistoryHashes[boardHistoryHashes.length - 2]) {
+                return { valid: false, reason: '打劫禁手：不可立即回提，請先尋劫' };
+            }
+
+            return { valid: true, newBoard: tempBoard, captured, newHash };
+        }
+
         function executeMove(row, col) {
             if (gameOver || board[row][col] !== EMPTY) return;
 
-            // 啟動計時器（第一手落下時開始）
+            if (gameType === 'go') {
+                const sim = simulateGoMove(board, row, col, currentPlayer);
+                if (!sim.valid) {
+                    playTickSound();
+                    document.getElementById('statusBanner').textContent = `⚠️ ${sim.reason}`;
+                    return;
+                }
+
+                if (moveHistory.length === 0 && !timerInterval) {
+                    startTimer();
+                }
+
+                const prevBlackCap = blackCaptures;
+                const prevWhiteCap = whiteCaptures;
+
+                board = sim.newBoard;
+                boardHistoryHashes.push(sim.newHash);
+                consecutivePasses = 0;
+
+                if (sim.captured.length > 0) {
+                    if (currentPlayer === BLACK) blackCaptures += sim.captured.length;
+                    else whiteCaptures += sim.captured.length;
+                }
+
+                moveHistory.push({
+                    row,
+                    col,
+                    player: currentPlayer,
+                    isPass: false,
+                    capturedStones: sim.captured,
+                    prevBlackCaptures: prevBlackCap,
+                    prevWhiteCaptures: prevWhiteCap
+                });
+
+                hintPos = null;
+                hoverPos = null;
+                previewPos = null;
+                document.getElementById('touchConfirmBar').classList.add('hidden');
+                playStoneSound(currentPlayer === BLACK);
+
+                currentPlayer = currentPlayer === BLACK ? WHITE : BLACK;
+                drawBoard();
+                updateUIState();
+
+                if (!gameOver && gameMode === 'pve' && currentPlayer !== playerColor) {
+                    triggerAiMove();
+                }
+                return;
+            }
+
+            // === 以下為五子棋落子邏輯 ===
             if (moveHistory.length === 0 && !timerInterval) {
                 startTimer();
             }
@@ -1266,6 +1485,141 @@
             if (!gameOver && gameMode === 'pve' && currentPlayer !== playerColor) {
                 triggerAiMove();
             }
+        }
+
+        // 圍棋虛手 (Pass)
+        function passGoTurn() {
+            if (gameType !== 'go' || gameOver || isAiThinking) return;
+            if (gameMode === 'pve' && currentPlayer !== playerColor) return;
+
+            executeGoPass();
+        }
+
+        function executeGoPass() {
+            cancelPreviewMove();
+            if (moveHistory.length === 0 && !timerInterval) {
+                startTimer();
+            }
+
+            const whoPassed = currentPlayer === BLACK ? '黑方' : '白方';
+            moveHistory.push({
+                row: -1,
+                col: -1,
+                player: currentPlayer,
+                isPass: true,
+                capturedStones: [],
+                prevBlackCaptures: blackCaptures,
+                prevWhiteCaptures: whiteCaptures
+            });
+            boardHistoryHashes.push(serializeBoard(board));
+            consecutivePasses++;
+            playTickSound();
+
+            if (consecutivePasses >= 2) {
+                // 雙方連續虛手，進入終局自動點目
+                scoreGoGame();
+                return;
+            }
+
+            currentPlayer = currentPlayer === BLACK ? WHITE : BLACK;
+            drawBoard();
+            updateUIState();
+            document.getElementById('statusBanner').textContent = `⏭️ ${whoPassed}選擇虛手 (Pass)，輪到${currentPlayer === BLACK ? '黑方' : '白方'}`;
+
+            if (!gameOver && gameMode === 'pve' && currentPlayer !== playerColor) {
+                triggerAiMove();
+            }
+        }
+
+        // 圍棋終局中國數子法自動點目結算
+        function scoreGoGame() {
+            if (gameType !== 'go') return;
+            gameOver = true;
+            stopTimer();
+            cancelPreviewMove();
+
+            const tMap = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
+            const visited = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(false));
+            let blackTerritory = 0;
+            let whiteTerritory = 0;
+            let blackStones = 0;
+            let whiteStones = 0;
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] === BLACK) blackStones++;
+                    else if (board[r][c] === WHITE) whiteStones++;
+                }
+            }
+
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] === EMPTY && !visited[r][c]) {
+                        const region = [];
+                        const borders = new Set();
+                        const queue = [[r, c]];
+                        visited[r][c] = true;
+
+                        while (queue.length > 0) {
+                            const [cr, cc] = queue.shift();
+                            region.push([cr, cc]);
+                            for (const [dr, dc] of dirs) {
+                                const nr = cr + dr;
+                                const nc = cc + dc;
+                                if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+                                    if (board[nr][nc] === EMPTY && !visited[nr][nc]) {
+                                        visited[nr][nc] = true;
+                                        queue.push([nr, nc]);
+                                    } else if (board[nr][nc] !== EMPTY) {
+                                        borders.add(board[nr][nc]);
+                                    }
+                                }
+                            }
+                        }
+
+                        // 若空白區域僅被單一顏色包圍，則歸為該方目數
+                        if (borders.size === 1) {
+                            const owner = Array.from(borders)[0];
+                            for (const [rr, cc] of region) {
+                                tMap[rr][cc] = owner;
+                            }
+                            if (owner === BLACK) blackTerritory += region.length;
+                            else whiteTerritory += region.length;
+                        }
+                    }
+                }
+            }
+
+            territoryMap = tMap;
+            drawBoard();
+            updateUIState();
+            playWinSound();
+
+            // 中國規則：子空皆地，白方貼 6.5 目 (9路/13路貼 5.5 目)
+            const komi = BOARD_SIZE === 19 ? 6.5 : 5.5;
+            const blackTotal = blackStones + blackTerritory;
+            const whiteTotal = whiteStones + whiteTerritory + komi;
+            const blackWins = blackTotal > whiteTotal;
+            const diff = Math.abs(blackTotal - whiteTotal).toFixed(1);
+
+            if (blackWins) stats.blackWins++;
+            else stats.whiteWins++;
+            updateStatsDisplay();
+
+            const winnerText = blackWins ? `黑方勝 ${diff} 目！` : `白方勝 ${diff} 目！`;
+            const detailText = `黑(子+空): ${blackTotal} ｜ 白(含貼目${komi}): ${whiteTotal}`;
+
+            document.getElementById('statusBanner').textContent = `🏁 終局點目：${winnerText} (${detailText})`;
+            document.getElementById('resultIcon').textContent = '🏁';
+            document.getElementById('resultTitle').textContent = winnerText;
+            document.getElementById('resultSubtitle').textContent = detailText;
+            document.getElementById('modalMoveCount').textContent = `${moveHistory.length} 手`;
+            document.getElementById('modalTotalTime').textContent = formatTime(blackSeconds + whiteSeconds);
+
+            setTimeout(() => {
+                document.getElementById('resultModal').classList.remove('hidden');
+            }, 400);
         }
 
         // 檢查四個方向是否有五子連線
@@ -1345,22 +1699,165 @@
 
         /**
          * ==========================================
-         * 6. 智慧五子棋 AI 引擎 (棋型評估 + Minimax)
+         * 6. 智慧棋藝 AI 引擎 (五子棋 & 圍棋)
          * ==========================================
          */
         function triggerAiMove() {
             isAiThinking = true;
             updateUIState();
 
-            // 給予短暫延遲讓 UI 先渲染「AI 思考中」狀態，體驗更自然
             setTimeout(() => {
                 const aiColor = playerColor === BLACK ? WHITE : BLACK;
-                const bestMove = computeBestMove(aiColor, difficulty);
-                isAiThinking = false;
-                if (bestMove) {
-                    executeMove(bestMove.row, bestMove.col);
+                if (gameType === 'go') {
+                    const goMove = computeBestGoMove(aiColor, difficulty);
+                    isAiThinking = false;
+                    if (goMove) {
+                        executeMove(goMove.row, goMove.col);
+                    } else {
+                        executeGoPass();
+                    }
+                } else {
+                    const bestMove = computeBestMove(aiColor, difficulty);
+                    isAiThinking = false;
+                    if (bestMove) {
+                        executeMove(bestMove.row, bestMove.col);
+                    }
                 }
-            }, difficulty === 'hard' ? 180 : 280);
+            }, difficulty === 'hard' ? 200 : 280);
+        }
+
+        // 圍棋 AI 決策引擎：結合提子、叫吃逃生、虎口防護、占角掛角與氣數評估
+        function computeBestGoMove(aiColor, level) {
+            const oppColor = aiColor === BLACK ? WHITE : BLACK;
+            const legalMoves = [];
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] === EMPTY) {
+                        // 避免填滿自己的真眼（防止自我窒息）
+                        if (isTrueEye(board, r, c, aiColor)) continue;
+
+                        const sim = simulateGoMove(board, r, c, aiColor);
+                        if (sim.valid) {
+                            legalMoves.push({ row: r, col: c, sim });
+                        }
+                    }
+                }
+            }
+
+            if (legalMoves.length === 0) return null;
+
+            // 評估每個合法落子點的戰術價值
+            const scored = legalMoves.map(m => {
+                const { row, col, sim } = m;
+                let score = 0;
+
+                // 1. 提子獎勵 (吃掉對方棋子)
+                score += sim.captured.length * 120;
+
+                // 2. 落子後自身棋串的氣數（避免下出僅剩 1 氣的送吃愚形）
+                const selfGroup = getGroupAndLiberties(sim.newBoard, row, col);
+                if (selfGroup.liberties === 1 && sim.captured.length === 0) {
+                    score -= 150;
+                } else {
+                    score += Math.min(selfGroup.liberties, 6) * 8;
+                }
+
+                // 3. 拯救己方被叫吃（原本僅剩 1 氣）的棋串，以及叫吃對手（使其變 1 氣）
+                const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                for (const [dr, dc] of dirs) {
+                    const nr = row + dr;
+                    const nc = col + dc;
+                    if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+                        if (board[nr][nc] === aiColor) {
+                            const oldG = getGroupAndLiberties(board, nr, nc);
+                            if (oldG.liberties === 1 && selfGroup.liberties >= 2) {
+                                score += oldG.stones.length * 75; // 救出叫吃棋串
+                            }
+                        } else if (sim.newBoard[nr][nc] === oppColor) {
+                            const newOppG = getGroupAndLiberties(sim.newBoard, nr, nc);
+                            if (newOppG.liberties === 1) {
+                                score += newOppG.stones.length * 45; // 叫吃對手
+                            }
+                        }
+                    }
+                }
+
+                // 4. 布局階段（前 16 手）偏好占領星位與三三、小目等角部要點
+                const starCoord = BOARD_SIZE === 9 ? 2 : 3;
+                const farCoord = BOARD_SIZE - 1 - starCoord;
+                if (moveHistory.length < 16) {
+                    if ((row === starCoord || row === farCoord) && (col === starCoord || col === farCoord)) {
+                        score += 45;
+                    }
+                }
+
+                // 5. 貼近戰場（周圍 2 格內有棋子較有價值，避免無意義邊角亂下）
+                let nearby = 0;
+                for (let dr = -2; dr <= 2; dr++) {
+                    for (let dc = -2; dc <= 2; dc++) {
+                        const rr = row + dr;
+                        const cc = col + dc;
+                        if (rr >= 0 && rr < BOARD_SIZE && cc >= 0 && cc < BOARD_SIZE && board[rr][cc] !== EMPTY) {
+                            nearby++;
+                        }
+                    }
+                }
+                score += nearby * 6;
+
+                // 6. 避免第一線（死亡線）過早落子，除非能提子或救子
+                if (row === 0 || row === BOARD_SIZE - 1 || col === 0 || col === BOARD_SIZE - 1) {
+                    score -= 18;
+                }
+
+                // 依難度加入隨機探索度
+                const noise = level === 'easy' ? 75 : (level === 'medium' ? 22 : 6);
+                score += Math.random() * noise;
+
+                return { row, col, score };
+            });
+
+            scored.sort((a, b) => b.score - a.score);
+
+            // 若最高分過低且已進入中後盤，AI 選擇虛手 (Pass)
+            if (scored[0].score < -40 && moveHistory.length > BOARD_SIZE * 2) {
+                return null;
+            }
+
+            return scored[0];
+        }
+
+        // 判斷某空點是否為己方的「真眼」（四個正交鄰居全為己方，且對角線大部分為己方）
+        function isTrueEye(b, row, col, color) {
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            for (const [dr, dc] of dirs) {
+                const nr = row + dr;
+                const nc = col + dc;
+                if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+                    if (b[nr][nc] !== color) return false;
+                }
+            }
+            const diags = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+            let friendlyDiags = 0;
+            let totalDiags = 0;
+            for (const [dr, dc] of diags) {
+                const nr = row + dr;
+                const nc = col + dc;
+                if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+                    totalDiags++;
+                    if (b[nr][nc] === color) friendlyDiags++;
+                }
+            }
+            return totalDiags === 4 ? friendlyDiags >= 3 : friendlyDiags === totalDiags;
+        }
+
+        // 第三顆按鈕分流：五子棋為「提示」、圍棋為「虛手 (Pass)」
+        function handleThirdActionBtn() {
+            if (gameType === 'go') {
+                passGoTurn();
+            } else {
+                showHint();
+            }
         }
 
         // 提示功能：幫目前回合玩家計算最佳建議位置
@@ -1586,6 +2083,7 @@
 
             cancelPreviewMove();
             hintPos = null;
+            territoryMap = null;
 
             // 若遊戲已結束，悔棋可恢復對局狀態
             if (gameOver) {
@@ -1594,26 +2092,37 @@
                 startTimer();
             }
 
+            const revertSingleStep = () => {
+                const last = moveHistory.pop();
+                if (!last) return;
+                if (gameType === 'go') {
+                    if (!last.isPass && last.row >= 0) {
+                        board[last.row][last.col] = EMPTY;
+                        for (const cap of last.capturedStones) {
+                            board[cap.row][cap.col] = last.player === BLACK ? WHITE : BLACK;
+                        }
+                    }
+                    blackCaptures = last.prevBlackCaptures;
+                    whiteCaptures = last.prevWhiteCaptures;
+                    boardHistoryHashes.pop();
+                    consecutivePasses = 0;
+                } else {
+                    board[last.row][last.col] = EMPTY;
+                }
+                currentPlayer = last.player;
+            };
+
             if (gameMode === 'pve') {
-                // 人機模式下，若輪到玩家，需一次退回兩步（AI 的一手 + 玩家的一手）
                 if (currentPlayer === playerColor && moveHistory.length >= 2) {
-                    const m1 = moveHistory.pop();
-                    board[m1.row][m1.col] = EMPTY;
-                    const m2 = moveHistory.pop();
-                    board[m2.row][m2.col] = EMPTY;
+                    revertSingleStep();
+                    revertSingleStep();
                 } else if (moveHistory.length === 1 && playerColor === WHITE) {
-                    // 若玩家執白且 AI 剛下第一手，不允許退回 AI 的開局手
                     return;
                 } else {
-                    const m = moveHistory.pop();
-                    board[m.row][m.col] = EMPTY;
-                    currentPlayer = m.player;
+                    revertSingleStep();
                 }
             } else {
-                // 雙人模式每次退一步
-                const last = moveHistory.pop();
-                board[last.row][last.col] = EMPTY;
-                currentPlayer = last.player;
+                revertSingleStep();
             }
 
             playTickSound();
@@ -1626,6 +2135,7 @@
             closeResultModal();
             cancelPreviewMove();
 
+            BOARD_SIZE = gameType === 'go' ? goBoardSize : 15;
             board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(EMPTY));
             moveHistory = [];
             currentPlayer = BLACK;
@@ -1637,14 +2147,57 @@
             blackSeconds = 0;
             whiteSeconds = 0;
 
+            // 重置圍棋專屬狀態
+            blackCaptures = 0;
+            whiteCaptures = 0;
+            consecutivePasses = 0;
+            territoryMap = null;
+            boardHistoryHashes = [serializeBoard(board)];
+
             updateTimerDisplay();
-            drawBoard();
+            resizeCanvas();
             updateUIState();
 
             // 若為人機模式且玩家選擇執白（後手），由 AI 先落第一手
             if (gameMode === 'pve' && playerColor === WHITE) {
                 triggerAiMove();
             }
+        }
+
+        // 切換棋種：五子棋 vs 圍棋
+        function setGameType(type) {
+            if (gameType === type) return;
+            gameType = type;
+
+            document.getElementById('type-gomoku').className = type === 'gomoku'
+                ? 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition-all eye-btn-primary'
+                : 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition-all eye-btn';
+            document.getElementById('type-go').className = type === 'go'
+                ? 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition-all eye-btn-primary'
+                : 'py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition-all eye-btn';
+
+            document.getElementById('goBoardSizeGroup').classList.toggle('hidden', type !== 'go');
+            document.getElementById('goStatsBar').classList.toggle('hidden', type !== 'go');
+
+            // 切換第三顆快捷按鈕圖示與文字（提示 vs 虛手）
+            document.getElementById('iconHint').classList.toggle('hidden', type === 'go');
+            document.getElementById('iconPass').classList.toggle('hidden', type !== 'go');
+            document.getElementById('thirdActionLabel').textContent = type === 'go' ? '虛手' : '提示';
+
+            resetGame();
+        }
+
+        // 切換圍棋路數 (9 / 13 / 19)
+        function setGoBoardSize(size) {
+            if (goBoardSize === size && gameType === 'go') return;
+            goBoardSize = size;
+            [9, 13, 19].forEach(s => {
+                const btn = document.getElementById(`gosize-${s}`);
+                btn.className = (s === size)
+                    ? 'py-2 px-2 rounded-xl text-xs font-medium border transition-all eye-btn-primary'
+                    : 'py-2 px-2 rounded-xl text-xs font-medium border transition-all eye-btn';
+            });
+            resetGame();
         }
 
         // 切換護眼主題
@@ -1793,19 +2346,19 @@
         function updateUIState() {
             // 更新玩家名稱標籤
             const blackLabel = document.getElementById('labelBlackPlayer');
-            const whiteLabel = document.getElementById('labelWhitePlayer');
-            if (gameMode === 'pve') {
-                blackLabel.textContent = playerColor === BLACK ? '玩家 (黑子)' : '電腦 AI (黑子)';
-                whiteLabel.textContent = playerColor === WHITE ? '玩家 (白子)' : '電腦 AI (白子)';
-            } else {
-                blackLabel.textContent = '玩家 1 (黑子)';
-                whiteLabel.textContent = '玩家 2 (白子)';
-            }
-
-            // 更新步數
+            // 更新步數與圍棋提子數
             const count = moveHistory.length;
             document.getElementById('desktopMoveCount').textContent = count;
             document.getElementById('mobileMoveCount').textContent = count;
+            if (gameType === 'go') {
+                document.getElementById('blackCaptures').textContent = blackCaptures;
+                document.getElementById('whiteCaptures').textContent = whiteCaptures;
+                document.getElementById('blackSubInfo').textContent = `提 ${blackCaptures} 子`;
+                document.getElementById('whiteSubInfo').textContent = `提 ${whiteCaptures} 子`;
+            } else {
+                document.getElementById('blackSubInfo').textContent = '先手';
+                document.getElementById('whiteSubInfo').textContent = '後手';
+            }
 
             // 更新回合高亮框
             const cardBlack = document.getElementById('cardBlack');
@@ -1845,7 +2398,7 @@
 
             // 更新按鈕可用狀態
             document.getElementById('btnUndo').disabled = isAiThinking || moveHistory.length === 0 || (gameMode === 'pve' && playerColor === WHITE && moveHistory.length <= 1);
-            document.getElementById('btnHint').disabled = isAiThinking || gameOver || (gameMode === 'pve' && currentPlayer !== playerColor);
+            document.getElementById('btnThirdAction').disabled = isAiThinking || gameOver || (gameMode === 'pve' && currentPlayer !== playerColor);
         }
 
         function closeResultModal() {
